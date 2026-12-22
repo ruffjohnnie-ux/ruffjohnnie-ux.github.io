@@ -379,6 +379,90 @@ h2 {
 
 /* ---- Assistant chat ---- */
 
+[hidden] {
+  display: none !important;
+}
+
+.setup {
+  margin-top: 1.5rem;
+  padding: 1.15rem;
+  border: 1px solid rgba(110, 231, 183, 0.4);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(110, 231, 183, 0.08), rgba(110, 231, 183, 0.02)), var(--card);
+}
+
+.setup-title {
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.setup-steps {
+  margin: 0.7rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--muted);
+}
+
+.setup-steps li {
+  margin: 0.35rem 0;
+}
+
+.setup-steps strong {
+  color: var(--text);
+}
+
+.key-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.key-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.key-input::placeholder {
+  color: var(--muted);
+}
+
+.key-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.setup-note {
+  margin: 0.8rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.link-btn {
+  margin-top: 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.chat-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

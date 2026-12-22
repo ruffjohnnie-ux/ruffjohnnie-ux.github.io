@@ -24,17 +24,38 @@
     <p class="lead">Ask for help with work, ideas, writing, or code. Your chat stays on this device.</p>
 
     <section class="chat" aria-label="Assistant chat">
-      <div class="chat-top">
-        <span class="chat-title">All In One Assistant</span>
-        <button type="button" class="clear-btn" id="clear-chat">Clear chat</button>
+      <div class="setup" id="setup-panel" hidden>
+        <h2 class="setup-title">Turn on the assistant on this device</h2>
+        <ol class="setup-steps">
+          <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and sign in with your Google account.</li>
+          <li>Tap <strong>Create API key</strong> and copy the key.</li>
+          <li>Paste the key below and tap Save.</li>
+        </ol>
+        <form class="key-form" id="key-form">
+          <label class="sr-only" for="key-input">AI key</label>
+          <input class="key-input" id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key here">
+          <button type="submit" class="send-btn" id="key-save">Save</button>
+        </form>
+        <p class="setup-note" id="key-message">Your key stays on this device only. It is not saved on this site or in the repo. Google gives a free daily limit for this key.</p>
+        <button type="button" class="link-btn" id="key-remove" hidden>Remove key from this device</button>
       </div>
-      <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></div>
-      <form class="chat-form" id="chat-form">
-        <label class="sr-only" for="chat-input">Message</label>
-        <textarea class="chat-input" id="chat-input" name="message" rows="1" maxlength="4000" placeholder="Ask me anything..." autocomplete="off"></textarea>
-        <button type="submit" class="send-btn" id="send-btn">Send</button>
-      </form>
-      <p class="chat-note">The AI can make mistakes. Check important answers. Free AI answers one message about every 45 seconds.</p>
+
+      <div class="chat-panel" id="chat-panel" hidden>
+        <div class="chat-top">
+          <span class="chat-title">All In One Assistant</span>
+          <span class="chat-actions">
+            <button type="button" class="clear-btn" id="change-key">AI key</button>
+            <button type="button" class="clear-btn" id="clear-chat">Clear chat</button>
+          </span>
+        </div>
+        <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></div>
+        <form class="chat-form" id="chat-form">
+          <label class="sr-only" for="chat-input">Message</label>
+          <textarea class="chat-input" id="chat-input" name="message" rows="1" maxlength="4000" placeholder="Ask me anything..." autocomplete="off"></textarea>
+          <button type="submit" class="send-btn" id="send-btn">Send</button>
+        </form>
+        <p class="chat-note">The AI can make mistakes. Check important answers. Chat history stays in this browser.</p>
+      </div>
     </section>
 
     <a class="back-link" href="index.html">&larr; Back to home</a>
