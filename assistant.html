@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1216">
+  <meta name="description" content="The assistant on All In One. Ask for help with work, ideas, writing, or code.">
+  <title>Assistant · All In One</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">All In One</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html#projects">Projects</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <p class="kicker">Work from here</p>
+    <h1>Assistant</h1>
+    <p class="lead">Ask for help with work, ideas, writing, or code. Your chat stays on this device.</p>
+
+    <section class="chat" aria-label="Assistant chat">
+      <div class="chat-top">
+        <span class="chat-title">All In One Assistant</span>
+        <button type="button" class="clear-btn" id="clear-chat">Clear chat</button>
+      </div>
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></div>
+      <form class="chat-form" id="chat-form">
+        <label class="sr-only" for="chat-input">Message</label>
+        <textarea class="chat-input" id="chat-input" name="message" rows="1" maxlength="4000" placeholder="Ask me anything..." autocomplete="off"></textarea>
+        <button type="submit" class="send-btn" id="send-btn">Send</button>
+      </form>
+      <p class="chat-note">The AI can make mistakes. Check important answers. Free AI answers one message about every 45 seconds.</p>
+    </section>
+
+    <a class="back-link" href="index.html">&larr; Back to home</a>
+  </main>
+
+  <footer class="site-footer">
+    <p><span class="footer-name">All In One</span> &middot; Made with <a href="https://freebuff.com">Freebuff</a></p>
+  </footer>
+
+  <script src="assistant.js"></script>
+</body>
+</html>
