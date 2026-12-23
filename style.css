@@ -1,4 +1,4 @@
-/* Johnnie Ruff - personal site. Dark, simple, phone first. */
+/* Johnnie Ruff — personal site. Dark, simple, phone first. */
 
 :root {
   --bg: #0f1216;
@@ -118,7 +118,7 @@ a:focus-visible {
 /* ---- Home hero ---- */
 
 .hero {
-  padding: 2.5rem 0 2.25rem;
+  padding: 3.25rem 0 2.25rem;
 }
 
 .kicker {
@@ -168,25 +168,6 @@ h1 {
 
 .badge:hover {
   background: rgba(110, 231, 183, 0.2);
-}
-
-/* ---- Work card on home ---- */
-
-.work {
-  margin-bottom: 2rem;
-}
-
-.card-work {
-  border-color: rgba(110, 231, 183, 0.45);
-  background: linear-gradient(180deg, rgba(110, 231, 183, 0.09), rgba(110, 231, 183, 0.02)), var(--card);
-}
-
-.card-kicker {
-  color: var(--accent);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* ---- Projects list ---- */
@@ -304,6 +285,32 @@ h2 {
   text-decoration: underline;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* ---- Footer ---- */
+
+.site-footer {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 2.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.site-footer p {
+  margin: 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.footer-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* ---- Contact page ---- */
 
 .contact-list {
@@ -377,283 +384,11 @@ h2 {
   font-weight: 600;
 }
 
-/* ---- Assistant chat ---- */
-
-[hidden] {
-  display: none !important;
-}
-
-.setup {
-  margin-top: 1.5rem;
-  padding: 1.15rem;
-  border: 1px solid rgba(110, 231, 183, 0.4);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(110, 231, 183, 0.08), rgba(110, 231, 183, 0.02)), var(--card);
-}
-
-.setup-title {
-  font-size: 1.1rem;
-  color: var(--text);
-}
-
-.setup-steps {
-  margin: 0.7rem 0 0;
-  padding-left: 1.25rem;
-  color: var(--muted);
-}
-
-.setup-steps li {
-  margin: 0.35rem 0;
-}
-
-.setup-steps strong {
-  color: var(--text);
-}
-
-.key-form {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 1.1rem;
-}
-
-.key-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 0.85rem;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-}
-
-.key-input::placeholder {
-  color: var(--muted);
-}
-
-.key-input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.setup-note {
-  margin: 0.8rem 0 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.link-btn {
-  margin-top: 0.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-  cursor: pointer;
-}
-
-.chat-actions {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.chat {
-  margin-top: 1.5rem;
-}
-
-.chat-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.6rem;
-}
-
-.chat-title {
-  color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.clear-btn {
-  min-height: 40px;
-  padding: 0 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.clear-btn:hover {
-  border-color: var(--muted);
-  color: var(--text);
-}
-
-.clear-btn:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.chat-log {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  min-height: 240px;
-  max-height: 56vh;
-  overflow-y: auto;
-  padding: 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: #12171e;
-  -webkit-overflow-scrolling: touch;
-}
-
-.msg {
-  max-width: 88%;
-  padding: 0.65rem 0.85rem;
-  border-radius: 15px;
-  font-size: 1rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.msg-ai {
-  align-self: flex-start;
-  border: 1px solid var(--border);
-  border-bottom-left-radius: 5px;
-  background: var(--card);
-  color: var(--text);
-}
-
-.msg-user {
-  align-self: flex-end;
-  border-bottom-right-radius: 5px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 500;
-}
-
-.msg-pending {
-  color: var(--muted);
-  font-style: italic;
-}
-
-.msg-error {
-  border-color: rgba(255, 196, 120, 0.5);
-  color: #ffd9a8;
-}
-
-.chat-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.7rem;
-}
-
-.chat-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 48px;
-  max-height: 140px;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--text);
-  font: inherit;
-  line-height: 1.4;
-  resize: none;
-}
-
-.chat-input::placeholder {
-  color: var(--muted);
-}
-
-.chat-input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.send-btn {
-  flex: 0 0 auto;
-  min-height: 48px;
-  padding: 0 1.1rem;
-  border: 0;
-  border-radius: 14px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.send-btn:disabled,
-.chat-input:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.send-btn:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.chat-note {
-  margin: 0.6rem 0 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-/* ---- Footer ---- */
-
-.site-footer {
-  width: 100%;
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 1.75rem 1.25rem 2.25rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.site-footer p {
-  margin: 0;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--border);
-}
-
-.footer-name {
-  color: var(--text);
-  font-weight: 600;
-}
-
 /* ---- Wider screens ---- */
 
 @media (min-width: 600px) {
   .hero {
-    padding-top: 3.75rem;
+    padding-top: 4.5rem;
   }
 
   .card {
