@@ -115,6 +115,10 @@ a:focus-visible {
   color: var(--text);
 }
 
+.site-nav a[aria-current="page"] {
+  color: var(--accent);
+}
+
 /* ---- Home hero ---- */
 
 .hero {
@@ -168,6 +172,47 @@ h1 {
 
 .badge:hover {
   background: rgba(110, 231, 183, 0.2);
+}
+
+/* ---- Quick links on home ---- */
+
+.quick {
+  margin-bottom: 2rem;
+}
+
+.quick-title {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.quick-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.quick-link:hover {
+  border-color: rgba(110, 231, 183, 0.55);
+  background: var(--card-hover);
+  color: var(--accent);
 }
 
 /* ---- Projects list ---- */
@@ -271,6 +316,10 @@ h2 {
   color: var(--muted);
 }
 
+.panel p a {
+  font-weight: 600;
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -287,6 +336,77 @@ h2 {
 
 [hidden] {
   display: none !important;
+}
+
+/* ---- Notes page ---- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.notes-box {
+  display: block;
+  width: 100%;
+  min-height: 260px;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.notes-box::placeholder {
+  color: var(--muted);
+}
+
+.notes-box:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.notes-status {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.notes-actions {
+  margin-top: 0.9rem;
+}
+
+.clear-btn {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+.clear-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* ---- Footer ---- */
