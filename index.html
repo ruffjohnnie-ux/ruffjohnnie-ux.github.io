@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#0f1216">
   <meta name="description" content="All In One: Johnnie Ruff's home for the projects he builds with Freebuff, each on its own page.">
   <title>All In One · Johnnie Ruff</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,7 +17,8 @@
     <a class="brand" href="index.html">All In One</a>
     <nav class="site-nav" aria-label="Main">
       <a href="#projects">Projects</a>
-      <a href="contact.html">Contact</a>
+      <a href="tools.html">Tools</a>
+      <a href="notes.html">Notes</a>
     </nav>
   </header>
 
@@ -24,6 +28,15 @@
       <h1>Johnnie Ruff</h1>
       <p class="lead">Welcome to my all-in-one home for the projects I build with <a href="https://freebuff.com">Freebuff</a>. Each project has its own page on this site.</p>
       <p class="badge-row"><a class="badge" href="https://freebuff.com">Made with Freebuff</a></p>
+    </section>
+
+    <section class="quick" aria-label="Quick links">
+      <p class="quick-title">Quick links</p>
+      <div class="quick-row">
+        <a class="quick-link" href="tools.html">Tools</a>
+        <a class="quick-link" href="notes.html">Notes</a>
+        <a class="quick-link" href="contact.html">Contact</a>
+      </div>
     </section>
 
     <section id="projects" class="projects" aria-labelledby="projects-title">
@@ -47,5 +60,6 @@
 
   <script src="projects.js"></script>
   <script src="home.js"></script>
+  <script src="site.js" defer></script>
 </body>
 </html>
