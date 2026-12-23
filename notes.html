@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1216">
+  <meta name="description" content="My private notes. They stay in this browser on this device.">
+  <title>Notes · All In One</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">All In One</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html#projects">Projects</a>
+      <a href="tools.html">Tools</a>
+      <a href="notes.html">Notes</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <p class="kicker">Notes</p>
+    <h1>Notes</h1>
+    <p class="lead">My private notes. They stay in this browser on this device. They are not saved on the site.</p>
+
+    <label class="sr-only" for="notes-box">Notes</label>
+    <textarea id="notes-box" class="notes-box" rows="12" placeholder="Type a note here..."></textarea>
+    <p class="notes-status" id="notes-status" role="status">Saved on this device.</p>
+    <div class="notes-actions">
+      <button type="button" class="clear-btn" id="notes-clear">Clear notes</button>
+    </div>
+
+    <a class="back-link" href="index.html">&larr; Back to home</a>
+  </main>
+
+  <footer class="site-footer">
+    <p><span class="footer-name">All In One</span> &middot; Made with <a href="https://freebuff.com">Freebuff</a></p>
+  </footer>
+
+  <script src="notes.js"></script>
+  <script src="site.js" defer></script>
+</body>
+</html>
