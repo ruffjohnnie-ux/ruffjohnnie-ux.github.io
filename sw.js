@@ -1,6 +1,6 @@
 // Offline helper for All In One.
 // It tries the internet first, so changes show at once, and uses the saved copy when offline.
-var CACHE = "aio-v2";
+var CACHE = "aio-v3";
 var FILES = [
   "./",
   "index.html",
@@ -11,6 +11,11 @@ var FILES = [
   "tools.html",
   "notes.html",
   "notes.js",
+  "build.html",
+  "build.css?v=1",
+  "build-api.js",
+  "build-agent.js",
+  "build.js",
   "contact.html",
   "contact.js",
   "manifest.webmanifest",

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0f1216">
+  <meta name="description" content="Build: ask the AI to read and change my project code on GitHub.">
+  <title>Build · All In One</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="build.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">All In One</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html#projects">Projects</a>
+      <a href="tools.html">Tools</a>
+      <a href="notes.html">Notes</a>
+      <a href="build.html">Build</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <p class="kicker">Build</p>
+    <h1>Build</h1>
+    <p class="lead">Ask the AI to change your project code. It reads your files and saves the changes to GitHub for you. Your keys stay in this browser only.</p>
+
+    <section class="panel build-panel" id="setup-panel">
+      <h2>1. Add your two keys</h2>
+      <p>Your keys stay in this browser on this device. They are not saved on this site or in the repo. Use a free Gemini key and a GitHub token with access only to the repos you pick.</p>
+      <form id="key-form" class="build-form" novalidate>
+        <label class="field-label" for="gemini-key">Gemini API key</label>
+        <input class="field-input" id="gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini key">
+
+        <label class="field-label" for="github-token">GitHub token</label>
+        <input class="field-input" id="github-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+
+        <p class="field-help">Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Make a GitHub token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained tokens</a>: pick your repos, then set Contents to Read and write.</p>
+        <p class="build-status" id="key-status" role="status"></p>
+        <button type="submit" class="btn-primary" id="key-check">Check keys</button>
+      </form>
+
+      <div id="repo-step" hidden>
+        <h2>2. Pick a repo</h2>
+        <div class="build-form">
+          <label class="field-label" for="repo-select">Repository</label>
+          <select class="field-input" id="repo-select"></select>
+
+          <label class="field-label" for="branch-input">Branch</label>
+          <input class="field-input" id="branch-input" type="text" value="main" autocomplete="off" spellcheck="false">
+
+          <label class="check-line" for="ask-first"><input type="checkbox" id="ask-first" checked> Ask me before the AI saves a file</label>
+          <button type="button" class="btn-primary" id="start-build">Start building</button>
+        </div>
+      </div>
+
+      <p class="notes-actions"><button type="button" class="clear-btn" id="forget-keys" hidden>Remove saved keys</button></p>
+    </section>
+
+    <section id="chat-panel" hidden>
+      <div class="chat-top">
+        <p class="chat-repo" id="chat-repo"></p>
+        <button type="button" class="clear-btn" id="open-settings">Settings</button>
+      </div>
+
+      <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+
+      <form class="chat-form" id="chat-form">
+        <label class="sr-only" for="chat-input">Message</label>
+        <textarea class="chat-input" id="chat-input" rows="2" placeholder="Tell the AI what to change..."></textarea>
+        <button type="submit" class="send-btn" id="send-btn">Send</button>
+      </form>
+
+      <div class="notes-actions">
+        <button type="button" class="clear-btn" id="clear-chat">Clear chat</button>
+      </div>
+    </section>
+
+    <a class="back-link" href="index.html">&larr; Back to home</a>
+  </main>
+
+  <footer class="site-footer">
+    <p><span class="footer-name">All In One</span> &middot; Made with <a href="https://freebuff.com">Freebuff</a></p>
+  </footer>
+
+  <script src="build-api.js"></script>
+  <script src="build-agent.js"></script>
+  <script src="build.js"></script>
+  <script src="site.js" defer></script>
+</body>
+</html>
