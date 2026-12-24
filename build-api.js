@@ -1,4 +1,4 @@
-// GitHub helpers and tools for the Build page.
+// GitHub helpers and read tools for the Build page.
 window.AIOBuild = window.AIOBuild || {};
 (function (B) {
   var MAX_FILE = 60000;
@@ -71,10 +71,15 @@ window.AIOBuild = window.AIOBuild || {};
     return new TextDecoder().decode(bytes);
   }
 
-  function getSha(r, path) {
+  // Read the current file: { sha, content }. sha is null when the file is new.
+  function getOld(path) {
+    var r = repoInfo();
     return gh("/repos/" + r.owner + "/" + r.repo + "/contents/" + encPath(path) + "?ref=" + encodeURIComponent(S().branch))
-      .then(function (data) { return data && data.type === "file" ? data.sha : null; })
-      .catch(function (e) { if (e.status === 404) return null; throw e; });
+      .then(function (data) {
+        if (!data || data.type !== "file") return { sha: null, content: null };
+        return { sha: data.sha, content: b64decode(data.content || "") };
+      })
+      .catch(function (e) { if (e.status === 404) return { sha: null, content: null }; throw e; });
   }
 
   var TOOLS = [
@@ -100,6 +105,17 @@ window.AIOBuild = window.AIOBuild || {};
       }
     },
     {
+      name: "search_files",
+      description: "Search the repository for a word or phrase. Returns the file paths that match.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "A word or short phrase to look for, for example a button id or some text." }
+        },
+        required: ["query"]
+      }
+    },
+    {
       name: "write_file",
       description: "Save a whole text file to the repository. This makes a commit on the branch. Use read_file first so you keep the existing code.",
       parameters: {
@@ -110,6 +126,29 @@ window.AIOBuild = window.AIOBuild || {};
           message: { type: "string", description: "Short commit message that says what changed." }
         },
         required: ["path", "content", "message"]
+      }
+    },
+    {
+      name: "save_files",
+      description: "Save one or more text files in one go. Johnnie approves once, then each file is committed. Use this when you change more than one file.",
+      parameters: {
+        type: "object",
+        properties: {
+          files: {
+            type: "array",
+            description: "The files to save, 1 to 10.",
+            items: {
+              type: "object",
+              properties: {
+                path: { type: "string", description: "File path from the repo root." },
+                content: { type: "string", description: "The full new text of the file." }
+              },
+              required: ["path", "content"]
+            }
+          },
+          message: { type: "string", description: "Short commit message that says what changed." }
+        },
+        required: ["files", "message"]
       }
     },
     {
@@ -158,52 +197,17 @@ window.AIOBuild = window.AIOBuild || {};
     });
   }
 
-  function toolWrite(args) {
-    var s = S();
-    var path = cleanPath(args.path);
-    var content = typeof args.content === "string" ? args.content : "";
-    var message = String(args.message || ("Update " + path));
-    if (!path) return Promise.resolve({ error: "That file path is not allowed." });
-    if (content.length > 800000) return Promise.resolve({ error: "That file is too big to save here." });
+  function toolSearch(query) {
+    query = String(query || "").trim();
+    if (!query) return Promise.resolve({ error: "Give a word or phrase to search for." });
     var r = repoInfo();
-    return B.ask("write", path, message, content).then(function (ok) {
-      if (!ok) return { result: "Johnnie did not save this change." };
-      return getSha(r, path).then(function (sha) {
-        var body = { message: message, content: b64encode(content), branch: s.branch };
-        if (sha) body.sha = sha;
-        return gh("/repos/" + r.owner + "/" + r.repo + "/contents/" + encPath(path), { method: "PUT", body: body });
-      }).then(function (data) {
-        var sha = data && data.commit && data.commit.sha ? data.commit.sha.slice(0, 7) : "";
-        B.note("Saved " + path + " to GitHub." + (sha ? " Commit " + sha + "." : ""));
-        return { result: "Saved " + path + " to GitHub." };
-      }).catch(function (e) {
-        B.note("Could not save " + path + ": " + e.message, true);
-        return { error: "Could not save " + path + ": " + e.message };
-      });
-    });
-  }
-
-  function toolDelete(args) {
-    var s = S();
-    var path = cleanPath(args.path);
-    var message = String(args.message || ("Delete " + path));
-    if (!path) return Promise.resolve({ error: "That file path is not allowed." });
-    var r = repoInfo();
-    return B.ask("delete", path, message, "").then(function (ok) {
-      if (!ok) return { result: "Johnnie did not delete this file." };
-      return getSha(r, path).then(function (sha) {
-        if (!sha) throw new Error("File not found: " + path);
-        return gh("/repos/" + r.owner + "/" + r.repo + "/contents/" + encPath(path), {
-          method: "DELETE",
-          body: { message: message, sha: sha, branch: s.branch }
-        });
-      }).then(function () {
-        B.note("Deleted " + path + " on GitHub.");
-        return { result: "Deleted " + path + " from GitHub." };
-      }).catch(function (e) {
-        B.note("Could not delete " + path + ": " + e.message, true);
-        return { error: "Could not delete " + path + ": " + e.message };
-      });
+    var q = query + " repo:" + r.owner + "/" + r.repo;
+    return gh("/search/code?per_page=30&q=" + encodeURIComponent(q)).then(function (data) {
+      var items = (data && data.items) || [];
+      if (!items.length) return { result: "No files matched." };
+      return { result: items.map(function (i) { return i.path; }).join("\n") };
+    }).catch(function (e) {
+      return { error: "Search failed (" + e.message + "). Use list_files and read_file instead." };
     });
   }
 
@@ -211,8 +215,11 @@ window.AIOBuild = window.AIOBuild || {};
     args = args || {};
     if (name === "list_files") return toolList(args.folder);
     if (name === "read_file") return toolRead(args.path);
-    if (name === "write_file") return toolWrite(args);
-    if (name === "delete_file") return toolDelete(args);
+    if (name === "search_files") return toolSearch(args.query);
+    if (name === "write_file" || name === "delete_file" || name === "save_files") {
+      if (!B.saveTool) return Promise.resolve({ error: "The save tools did not load. Reload the page." });
+      return B.saveTool(name, args);
+    }
     return Promise.resolve({ error: "Unknown tool: " + name });
   }
 
@@ -220,7 +227,12 @@ window.AIOBuild = window.AIOBuild || {};
     args = args || {};
     if (name === "list_files") return args.folder ? "Looking in " + args.folder : "Listing files";
     if (name === "read_file") return "Reading " + (args.path || "file");
+    if (name === "search_files") return "Searching for " + (args.query || "text");
     if (name === "write_file") return "Saving " + (args.path || "file");
+    if (name === "save_files") {
+      var n = Array.isArray(args.files) ? args.files.length : 0;
+      return "Saving " + n + (n === 1 ? " file" : " files");
+    }
     if (name === "delete_file") return "Deleting " + (args.path || "file");
     return name;
   }
@@ -229,4 +241,10 @@ window.AIOBuild = window.AIOBuild || {};
   B.tools = TOOLS;
   B.runTool = runTool;
   B.toolLine = toolLine;
+  B.repoInfo = repoInfo;
+  B.cleanPath = cleanPath;
+  B.encPath = encPath;
+  B.b64encode = b64encode;
+  B.b64decode = b64decode;
+  B.getOld = getOld;
 })(window.AIOBuild);
