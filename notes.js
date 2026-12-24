@@ -4,6 +4,7 @@
   var box = document.getElementById("notes-box");
   var status = document.getElementById("notes-status");
   var clearBtn = document.getElementById("notes-clear");
+  var downloadBtn = document.getElementById("notes-download");
   if (!box || !status || !clearBtn) return;
 
   var timer = null;
@@ -43,5 +44,22 @@
       status.textContent = "Could not clear. Your browser may be blocking storage.";
     }
     box.focus();
+  });
+
+  if (downloadBtn) downloadBtn.addEventListener("click", function () {
+    if (!box.value) {
+      status.textContent = "There are no notes to download.";
+      return;
+    }
+    var blob = new Blob([box.value], { type: "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "all-in-one-notes.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    status.textContent = "Notes downloaded.";
   });
 })();
