@@ -1,5 +1,5 @@
 // Build page: setup, chat drawing and buttons.
-// The AI logic is in build-agent.js and the GitHub tools are in build-api.js.
+// The AI logic is in build-agent.js, the GitHub tools in build-api.js and build-save.js.
 (function (B) {
   var setupPanel = document.getElementById("setup-panel");
   var chatPanel = document.getElementById("chat-panel");
@@ -14,12 +14,14 @@
   var startBtn = document.getElementById("start-build");
   var forgetBtn = document.getElementById("forget-keys");
   var chatRepo = document.getElementById("chat-repo");
+  var modelLabel = document.getElementById("chat-model");
   var openSettings = document.getElementById("open-settings");
   var log = document.getElementById("chat-log");
   var form = document.getElementById("chat-form");
   var input = document.getElementById("chat-input");
   var sendBtn = document.getElementById("send-btn");
   var clearBtn = document.getElementById("clear-chat");
+  var undoBtn = document.getElementById("undo-btn");
   if (!setupPanel || !chatPanel || !keyForm || !geminiInput || !tokenInput || !log || !form || !input || !sendBtn) return;
 
   function S() { return B.settings; }
@@ -58,11 +60,29 @@
     input.style.height = Math.min(input.scrollHeight, 140) + "px";
   }
 
+  // While the AI works, the Send button becomes a Stop button.
   function setBusy(state) {
-    sendBtn.disabled = state;
+    sendBtn.disabled = false;
+    sendBtn.textContent = state ? "Stop" : "Send";
     input.disabled = state;
     openSettings.disabled = state;
     clearBtn.disabled = state;
+    if (undoBtn) undoBtn.disabled = state;
+  }
+
+  // ---- Model label and undo button ----
+
+  function showModel(model) {
+    if (modelLabel) {
+      modelLabel.textContent = "Free AI model: " + (model || "gemini-3.5-flash-lite") + ". The free plan has a daily limit.";
+    }
+  }
+
+  function refreshUndo() {
+    if (!undoBtn) return;
+    var rec = B.undo;
+    if (!rec && B.loadUndo) rec = B.loadUndo();
+    undoBtn.hidden = !(rec && rec.files && rec.files.length);
   }
 
   // ---- Ask before saving (when the box is ticked) ----
@@ -173,6 +193,8 @@
     setupPanel.hidden = true;
     chatPanel.hidden = false;
     chatRepo.textContent = "Working on: " + S().repo + " (" + S().branch + ")";
+    showModel(B.model);
+    refreshUndo();
     renderChat();
     autoGrow();
   }
@@ -247,6 +269,30 @@
     }
   });
 
+  sendBtn.addEventListener("click", function (e) {
+    if (!B.busy) return;
+    e.preventDefault();
+    B.requestStop();
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Stopping...";
+  });
+
+  if (undoBtn) undoBtn.addEventListener("click", function () {
+    if (B.busy) return;
+    if (!window.confirm("Undo the last save? The old files go back on GitHub.")) return;
+    undoBtn.disabled = true;
+    B.undoLast().then(function (out) {
+      if (out && out.error) note(out.error, true);
+      else note((out && out.result) || "Undone.");
+      refreshUndo();
+    }).catch(function (e) {
+      note("Could not undo: " + e.message, true);
+      refreshUndo();
+    }).then(function () {
+      if (undoBtn) undoBtn.disabled = B.busy;
+    });
+  });
+
   clearBtn.addEventListener("click", function () {
     if (B.busy) return;
     B.contents = [];
@@ -264,9 +310,12 @@
   B.ask = withApproval;
   B.onNeedSetup = showSetup;
   B.focusInput = function () { input.focus(); };
+  B.onModelChange = showModel;
+  B.onUndoChange = refreshUndo;
 
   B.loadSettings();
   B.loadChat();
+  if (B.loadUndo) B.loadUndo();
   if (S().geminiKey && S().githubToken && S().repo) showChat();
   else showSetup();
 })(window.AIOBuild);
