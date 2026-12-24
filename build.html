@@ -27,11 +27,11 @@
   <main class="page">
     <p class="kicker">Build</p>
     <h1>Build</h1>
-    <p class="lead">Ask the AI to change your project code. It reads your files and saves the changes to GitHub for you. Your keys stay in this browser only.</p>
+    <p class="lead">Ask the AI to change your project code. It reads your files and saves the changes to GitHub for you. The whole page is free to use: a free Gemini key, a free GitHub token and free GitHub Pages. Your keys stay in this browser only.</p>
 
     <section class="panel build-panel" id="setup-panel">
       <h2>1. Add your two keys</h2>
-      <p>Your keys stay in this browser on this device. They are not saved on this site or in the repo. Use a free Gemini key and a GitHub token with access only to the repos you pick.</p>
+      <p>This is free end to end. Use a free Gemini key with no card, and a free GitHub token. Do not add a card or billing account to your Google project. On the free Gemini plan there is a daily limit, and Google can use your prompts to improve its products. Your keys stay in this browser on this device. They are not saved on this site or in the repo.</p>
       <form id="key-form" class="build-form" novalidate>
         <label class="field-label" for="gemini-key">Gemini API key</label>
         <input class="field-input" id="gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini key">
@@ -39,7 +39,7 @@
         <label class="field-label" for="github-token">GitHub token</label>
         <input class="field-input" id="github-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
 
-        <p class="field-help">Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Make a GitHub token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained tokens</a>: pick your repos, then set Contents to Read and write.</p>
+        <p class="field-help">Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Make a free GitHub token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained tokens</a>: pick only the repos you want, then set Contents to Read and write.</p>
         <p class="build-status" id="key-status" role="status"></p>
         <button type="submit" class="btn-primary" id="key-check">Check keys</button>
       </form>
