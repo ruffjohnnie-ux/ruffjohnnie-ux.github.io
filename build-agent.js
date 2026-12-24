@@ -14,8 +14,10 @@ window.AIOBuild = window.AIOBuild || {};
   B.contents = [];
   B.busy = false;
   B.model = MODELS[0];
+  B.stopRequested = false;
 
   B.getSettings = function () { return B.settings; };
+  B.requestStop = function () { B.stopRequested = true; };
 
   // ---- Settings and chat storage (this browser only) ----
 
@@ -42,6 +44,7 @@ window.AIOBuild = window.AIOBuild || {};
     try { localStorage.removeItem(SETTINGS); } catch (e) {}
     B.contents = [];
     B.saveChat();
+    if (B.clearUndo) B.clearUndo();
   };
 
   // Keep only plain text turns. Tool calls and file text are not saved.
@@ -95,8 +98,9 @@ window.AIOBuild = window.AIOBuild || {};
     var s = B.settings;
     return "You are the coding helper on All In One, Johnnie Ruff's personal site. " +
       "You work on his GitHub repo " + s.repo + " on branch " + s.branch + ". " +
-      "You can list files, read files, save whole files and delete files. Saved changes go straight to GitHub as a commit. " +
+      "You can list files, search files, read files, save whole files and delete files. Saved changes go straight to GitHub as a commit. " +
       "Work in small steps. Read the files first, then make the change. Never guess file contents. " +
+      "If you change more than one file, use save_files so Johnnie approves once. " +
       "Only change what Johnnie asked for. Keep his code simple and keep the same style. " +
       "When you are done, tell him in plain, short English what you changed. " +
       "Keep answers short and friendly. Do not use markdown headings, bold, or tables. Use simple line breaks.";
@@ -133,6 +137,7 @@ window.AIOBuild = window.AIOBuild || {};
     function tryNext() {
       return askModel(MODELS[i]).then(function (data) {
         B.model = MODELS[i];
+        if (B.onModelChange) B.onModelChange(B.model);
         return data;
       }, function (err) {
         if ((err.status === 429 || err.status === 404) && i + 1 < MODELS.length) {
@@ -176,14 +181,22 @@ window.AIOBuild = window.AIOBuild || {};
   }
 
   function runSteps(step) {
+    if (B.stopRequested) {
+      B.addBubble("ai", "Stopped.");
+      return Promise.resolve();
+    }
     if (step >= MAX_STEPS) {
       B.addBubble("ai", "I stopped after many steps. Tell me to go on if you want more.");
       return Promise.resolve();
     }
     trimForRequest();
-    var pending = B.addBubble("ai", "Thinking...", "msg-pending");
+    var pending = B.addBubble("ai", "Thinking... (step " + (step + 1) + " of " + MAX_STEPS + ")", "msg-pending");
     return geminiRequest().then(function (data) {
       pending.remove();
+      if (B.stopRequested) {
+        B.addBubble("ai", "Stopped.");
+        return;
+      }
       var cand = data.candidates && data.candidates[0];
       var content = cand && cand.content;
       var parts = (content && content.parts) || [];
@@ -201,6 +214,10 @@ window.AIOBuild = window.AIOBuild || {};
       var responses = [];
       return calls.reduce(function (chain, call) {
         return chain.then(function () {
+          if (B.stopRequested) {
+            responses.push({ name: call.name, response: { result: "Johnnie stopped the run before this step." } });
+            return;
+          }
           B.note(B.toolLine(call.name, call.args));
           return B.runTool(call.name, call.args).then(function (out) {
             var reply = { name: call.name, response: out };
@@ -228,6 +245,8 @@ window.AIOBuild = window.AIOBuild || {};
       return false;
     }
     text = text.slice(0, 8000);
+    B.stopRequested = false;
+    if (B.onModelChange) B.onModelChange(B.model);
     B.contents.push({ role: "user", parts: [{ text: text }] });
     B.addBubble("user", text);
     B.busy = true;
@@ -236,6 +255,7 @@ window.AIOBuild = window.AIOBuild || {};
       B.addBubble("ai", aiErrorMessage(err), "msg-error");
     }).then(function () {
       B.busy = false;
+      B.stopRequested = false;
       if (B.setBusy) B.setBusy(false);
       B.saveChat();
       if (B.focusInput) B.focusInput();
