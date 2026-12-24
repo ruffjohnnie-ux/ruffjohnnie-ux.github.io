@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="style.css?v=2">
-  <link rel="stylesheet" href="build.css?v=1">
+  <link rel="stylesheet" href="build.css?v=2">
 </head>
 <body>
   <header class="site-header">
@@ -31,7 +31,7 @@
 
     <section class="panel build-panel" id="setup-panel">
       <h2>1. Add your two keys</h2>
-      <p>This is free end to end. Use a free Gemini key with no card, and a free GitHub token. Do not add a card or billing account to your Google project. On the free Gemini plan there is a daily limit, and Google can use your prompts to improve its products. Your keys stay in this browser on this device. They are not saved on this site or in the repo.</p>
+      <p>This is free end to end. Use a free Gemini key with no card, and a free GitHub token. Do not add a card or billing account to your Google project. On the free Gemini plan there is a daily limit, and Google can use your prompts to improve its products. Your keys stay in this browser on this device. They are not saved on this site or in the repo. You can undo the last save from the chat screen.</p>
       <form id="key-form" class="build-form" novalidate>
         <label class="field-label" for="gemini-key">Gemini API key</label>
         <input class="field-input" id="gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini key">
@@ -64,8 +64,12 @@
     <section id="chat-panel" hidden>
       <div class="chat-top">
         <p class="chat-repo" id="chat-repo"></p>
-        <button type="button" class="clear-btn" id="open-settings">Settings</button>
+        <div class="chat-actions">
+          <button type="button" class="clear-btn" id="undo-btn" hidden>Undo last save</button>
+          <button type="button" class="clear-btn" id="open-settings">Settings</button>
+        </div>
       </div>
+      <p class="chat-model" id="chat-model"></p>
 
       <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
 
@@ -88,6 +92,7 @@
   </footer>
 
   <script src="build-api.js"></script>
+  <script src="build-save.js"></script>
   <script src="build-agent.js"></script>
   <script src="build.js"></script>
   <script src="site.js" defer></script>
