@@ -3,7 +3,8 @@
 window.AIOBuild = window.AIOBuild || {};
 (function (B) {
   var GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
-  var MODEL = "gemini-flash-latest";
+  // Free models, best first. If one is used up or gone, the next one is tried.
+  var MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-latest"];
   var SETTINGS = "aio-build-settings-v1";
   var CHAT = "aio-build-chat-v1";
   var MAX_STEPS = 20;
@@ -12,6 +13,7 @@ window.AIOBuild = window.AIOBuild || {};
   B.settings = { geminiKey: "", githubToken: "", repo: "", branch: "main", askFirst: true };
   B.contents = [];
   B.busy = false;
+  B.model = MODELS[0];
 
   B.getSettings = function () { return B.settings; };
 
@@ -100,14 +102,14 @@ window.AIOBuild = window.AIOBuild || {};
       "Keep answers short and friendly. Do not use markdown headings, bold, or tables. Use simple line breaks.";
   }
 
-  function geminiRequest() {
-    var url = GEMINI_BASE + "/models/" + MODEL + ":generateContent?key=" + encodeURIComponent(B.settings.geminiKey);
+  function askModel(model) {
+    var url = GEMINI_BASE + "/models/" + model + ":generateContent?key=" + encodeURIComponent(B.settings.geminiKey);
     var body = {
       system_instruction: { parts: [{ text: systemPrompt() }] },
       contents: B.contents,
       tools: [{ function_declarations: B.tools }],
       tool_config: { function_calling_config: { mode: "AUTO" } },
-      generationConfig: { temperature: 0.4, maxOutputTokens: 2048 }
+      generationConfig: { maxOutputTokens: 2048 }
     };
     return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (data) {
@@ -125,11 +127,29 @@ window.AIOBuild = window.AIOBuild || {};
     });
   }
 
+  // Try the free models in order when one is full (429) or gone (404).
+  function geminiRequest() {
+    var i = Math.max(0, MODELS.indexOf(B.model));
+    function tryNext() {
+      return askModel(MODELS[i]).then(function (data) {
+        B.model = MODELS[i];
+        return data;
+      }, function (err) {
+        if ((err.status === 429 || err.status === 404) && i + 1 < MODELS.length) {
+          i++;
+          return tryNext();
+        }
+        throw err;
+      });
+    }
+    return tryNext();
+  }
+
   function aiErrorMessage(err) {
     if (err && err.userMessage) return err.userMessage;
     var s = err && err.status;
     if (s === 400 || s === 401 || s === 403) return "The AI did not accept the request. Check your Gemini key in Settings.";
-    if (s === 429) return "The free AI limit is reached for now. Please try again later.";
+    if (s === 429) return "The free AI limit is reached for now. Wait a minute and try again, or try again tomorrow.";
     if (s === 404) return "The AI model was not found. Try again later.";
     if (s >= 500) return "The AI service is busy right now. Please try again in a moment.";
     return "I could not reach the AI just now. Please try again in a moment.";
@@ -183,7 +203,9 @@ window.AIOBuild = window.AIOBuild || {};
         return chain.then(function () {
           B.note(B.toolLine(call.name, call.args));
           return B.runTool(call.name, call.args).then(function (out) {
-            responses.push({ functionResponse: { name: call.name, response: out } });
+            var reply = { name: call.name, response: out };
+            if (call.id) reply.id = call.id;
+            responses.push({ functionResponse: reply });
           });
         });
       }, Promise.resolve()).then(function () {
