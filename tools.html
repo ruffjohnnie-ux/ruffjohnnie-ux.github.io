@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -26,8 +26,10 @@
   <main class="page">
     <p class="kicker">Tools</p>
     <h1>Tools</h1>
-    <p class="lead">My quick links. Tap one to open it.</p>
+    <p class="lead">My quick links. Tap one to open it. The links you open most move to the top.</p>
 
+    <label class="sr-only" for="tools-filter">Filter links</label>
+    <input id="tools-filter" class="tools-filter" type="search" placeholder="Filter links..." autocomplete="off" spellcheck="false">
     <ul class="project-list tool-list">
       <li><a class="card" href="build.html"><span class="card-title">Build</span><span class="card-line">Ask the AI to change my project code.</span><span class="card-more">Open <span aria-hidden="true">&rarr;</span></span></a></li>
       <li><a class="card" href="https://freebuff.com" target="_blank" rel="noopener noreferrer"><span class="card-title">Freebuff</span><span class="card-line">Build apps with AI.</span><span class="card-more">Open <span aria-hidden="true">&rarr;</span></span></a></li>
@@ -38,6 +40,7 @@
       <li><a class="card" href="https://github.com/ruffjohnnie-ux/jarvis" target="_blank" rel="noopener noreferrer"><span class="card-title">Helper code</span><span class="card-line">J.A.R.V.I.S. voice assistant repo.</span><span class="card-more">Open <span aria-hidden="true">&rarr;</span></span></a></li>
       <li><a class="card" href="https://github.com/ruffjohnnie-ux/ada" target="_blank" rel="noopener noreferrer"><span class="card-title">Ada code</span><span class="card-line">My on-device Android chat helper repo.</span><span class="card-more">Open <span aria-hidden="true">&rarr;</span></span></a></li>
     </ul>
+    <p class="notes-status" id="tools-empty" hidden>No links match that word.</p>
 
     <a class="back-link" href="index.html">&larr; Back to home</a>
   </main>
@@ -46,6 +49,7 @@
     <p><span class="footer-name">All In One</span> &middot; Made with <a href="https://freebuff.com">Freebuff</a></p>
   </footer>
 
+  <script src="tools.js"></script>
   <script src="site.js" defer></script>
 </body>
 </html>
