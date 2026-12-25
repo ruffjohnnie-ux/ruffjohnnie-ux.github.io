@@ -32,6 +32,39 @@ window.AIOBuild = window.AIOBuild || {};
     return { rows: rows, adds: adds, dels: dels };
   }
 
+  // ---- Preview an HTML page before saving it ----
+
+  function siteBase() {
+    var r = B.repoInfo ? B.repoInfo() : { owner: "", repo: "" };
+    if (!r.owner || !r.repo) return "";
+    if (r.repo.toLowerCase() === (r.owner + ".github.io").toLowerCase()) return "https://" + r.owner + ".github.io/";
+    return "https://" + r.owner + ".github.io/" + r.repo + "/";
+  }
+
+  function previewHtml(path, content) {
+    var base = siteBase();
+    var html = String(content || "");
+    var tag = base ? '<base href="' + base + '">' : "";
+    if (tag) {
+      if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + tag; });
+      else html = tag + html;
+    }
+    var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    var win = window.open(url, "_blank");
+    if (!win) window.location.href = url;
+    setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
+  }
+
+  function addPreviewButton(card, path, newText) {
+    if (!/\.html?$/i.test(path)) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "clear-btn approve-preview-btn";
+    btn.textContent = "Preview in new tab";
+    btn.addEventListener("click", function () { previewHtml(path, newText); });
+    card.appendChild(btn);
+  }
+
   function addDiffBlock(card, path, oldText, newText) {
     var box = document.createElement("div");
     box.className = "approve-diff";
@@ -60,6 +93,7 @@ window.AIOBuild = window.AIOBuild || {};
       }
     }
     card.appendChild(box);
+    addPreviewButton(card, path, newText);
 
     var det = document.createElement("details");
     det.className = "approve-full";
@@ -95,6 +129,18 @@ window.AIOBuild = window.AIOBuild || {};
     card.appendChild(info);
     if (kind === "write") {
       if (more && more.files) {
+        var totalAdd = 0, totalDel = 0, longFiles = 0;
+        more.files.forEach(function (f) {
+          var d = diffLines(f.old, f.content);
+          if (!d) longFiles++;
+          else { totalAdd += d.adds; totalDel += d.dels; }
+        });
+        var sum = document.createElement("p");
+        sum.className = "approve-summary";
+        sum.textContent = more.files.length + (more.files.length === 1 ? " file: " : " files: ") +
+          "+" + totalAdd + " added, -" + totalDel + " removed" +
+          (longFiles ? " (" + longFiles + (longFiles === 1 ? " long file" : " long files") + " not counted)" : "") + ".";
+        card.appendChild(sum);
         more.files.forEach(function (f) {
           var sub = document.createElement("p");
           sub.className = "approve-file";

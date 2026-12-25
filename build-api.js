@@ -133,7 +133,7 @@ window.AIOBuild = window.AIOBuild || {};
       var text = B.b64decode(data.content || "");
       if (text.indexOf("\u0000") !== -1) return { error: "That looks like a binary file. I cannot read it as text." };
       if (text.length > MAX_FILE) {
-        return { result: text.slice(0, MAX_FILE) + "\n\n[File is long. Only the first " + MAX_FILE + " characters are shown.]" };
+        return { result: text.slice(0, MAX_FILE) + "\n\n[File is long. Only the first " + MAX_FILE + " characters are shown. Do not save a whole changed copy of this file. Tell Johnnie the file is too big to change safely here.]" };
       }
       return { result: text };
     }).catch(function (e) {
@@ -151,7 +151,13 @@ window.AIOBuild = window.AIOBuild || {};
       if (!items.length) return { result: "No files matched." };
       return { result: items.map(function (i) { return i.path; }).join("\n") };
     }).catch(function (e) {
-      return { error: "Search failed (" + e.message + "). Use list_files and read_file instead." };
+      if (!B.searchTree) return { error: "Search failed (" + e.message + "). Use list_files and read_file instead." };
+      return B.searchTree(query).then(function (out) {
+        if (out && out.result) out.result = "GitHub search did not work. Searched the files instead.\n" + out.result;
+        return out;
+      }).catch(function () {
+        return { error: "Search failed (" + e.message + "). Use list_files and read_file instead." };
+      });
     });
   }
 
