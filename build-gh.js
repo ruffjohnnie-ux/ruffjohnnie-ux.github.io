@@ -84,6 +84,22 @@ window.AIOBuild = window.AIOBuild || {};
       .catch(function (e) { if (e.status === 404) return { sha: null, content: null }; throw e; });
   }
 
+  // Check a repo: can this token save there, and what branches does it have?
+  function checkRepo(fullName) {
+    var p = String(fullName || "").split("/");
+    if (!p[0] || !p[1]) return Promise.reject(new Error("Pick a repo first."));
+    var base = "/repos/" + p[0] + "/" + p[1];
+    return gh(base).then(function (data) {
+      var canWrite = !!(data && data.permissions && data.permissions.push);
+      var def = (data && data.default_branch) || "main";
+      return gh(base + "/branches?per_page=100").then(function (list) {
+        var names = (list || []).map(function (b) { return b && b.name; }).filter(Boolean);
+        return { canWrite: canWrite, defaultBranch: def, branches: names };
+      });
+    });
+  }
+
+  B.checkRepo = checkRepo;
   B.gh = gh;
   B.repoInfo = repoInfo;
   B.cleanPath = cleanPath;
