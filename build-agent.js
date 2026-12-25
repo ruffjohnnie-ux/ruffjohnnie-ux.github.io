@@ -99,7 +99,7 @@ window.AIOBuild = window.AIOBuild || {};
     if (err && err.userMessage) return err.userMessage;
     var s = err && err.status;
     if (s === 400 || s === 401 || s === 403) return "The AI did not accept the request. Check your Gemini key in Settings.";
-    if (s === 429) return "The free AI limit is reached for now. Wait a minute and try again, or try again tomorrow.";
+    if (s === 429) return "The free AI limit is reached for now. Wait a minute, then tap Try again. If it still says no, try again tomorrow.";
     if (s === 404) return "The AI model was not found. Try again later.";
     if (s >= 500) return "The AI service is busy right now. Please try again in a moment.";
     return "I could not reach the AI just now. Please try again in a moment.";
@@ -180,6 +180,40 @@ window.AIOBuild = window.AIOBuild || {};
     });
   }
 
+  // Some errors are worth one more try with the same message (limit, busy, network).
+  function canRetry(err) {
+    if (!err) return false;
+    var s = err.status;
+    if (s === 400 || s === 401 || s === 403 || s === 404) return false;
+    if (err.message === "empty") return false;
+    return true;
+  }
+
+  function startRun() {
+    B.busy = true;
+    if (B.setBusy) B.setBusy(true);
+    runSteps(0).catch(function (err) {
+      var bubble = B.addBubble("ai", aiErrorMessage(err), "msg-error");
+      if (bubble && canRetry(err) && B.addRetry) {
+        B.addRetry(bubble, function () { retry(); });
+      }
+    }).then(function () {
+      B.busy = false;
+      B.stopRequested = false;
+      if (B.setBusy) B.setBusy(false);
+      B.saveChat();
+      if (B.refreshCommits) B.refreshCommits();
+      if (B.focusInput) B.focusInput();
+    });
+  }
+
+  function retry() {
+    if (B.busy) return;
+    B.stopRequested = false;
+    if (B.onModelChange) B.onModelChange(B.model);
+    startRun();
+  }
+
   B.send = function (raw) {
     if (B.busy) return false;
     var text = String(raw || "").trim();
@@ -194,18 +228,7 @@ window.AIOBuild = window.AIOBuild || {};
     if (B.onModelChange) B.onModelChange(B.model);
     B.contents.push({ role: "user", parts: [{ text: text }] });
     B.addBubble("user", text);
-    B.busy = true;
-    if (B.setBusy) B.setBusy(true);
-    runSteps(0).catch(function (err) {
-      B.addBubble("ai", aiErrorMessage(err), "msg-error");
-    }).then(function () {
-      B.busy = false;
-      B.stopRequested = false;
-      if (B.setBusy) B.setBusy(false);
-      B.saveChat();
-      if (B.refreshCommits) B.refreshCommits();
-      if (B.focusInput) B.focusInput();
-    });
+    startRun();
     return true;
   };
 })(window.AIOBuild);

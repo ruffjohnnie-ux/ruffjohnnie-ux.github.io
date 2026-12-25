@@ -74,4 +74,53 @@ window.AIOBuild = window.AIOBuild || {};
     try { localStorage.setItem(CHAT, JSON.stringify(textOnly(B.contents).slice(-30))); } catch (e) {}
     try { localStorage.setItem(CHAT_LOG, JSON.stringify((B.log || []).slice(-80))); } catch (e) {}
   };
+
+  // ---- Chat as a plain text file (download and load) ----
+
+  function chatToText(entries) {
+    return (entries || []).map(function (e) {
+      var who = e.r === "u" ? "You" : (e.r === "n" ? "Note" : "AI");
+      return who + ": " + e.t;
+    }).join("\n\n") + "\n";
+  }
+
+  function textToChat(text) {
+    var out = [];
+    var blocks = String(text || "").replace(/\r\n/g, "\n").split(/^(?=You: |AI: |Note: )/m);
+    blocks.forEach(function (b) {
+      var m = b.match(/^(You: |AI: |Note: )/);
+      if (!m) return;
+      var t = b.slice(m[1].length).replace(/\n+$/, "");
+      if (!t) return;
+      out.push({ r: m[1] === "You: " ? "u" : (m[1] === "Note: " ? "n" : "a"), t: t });
+    });
+    return out.slice(-80);
+  }
+
+  B.chatToText = chatToText;
+  B.textToChat = textToChat;
+
+  B.downloadChat = function () {
+    var blob = new Blob([chatToText(B.log)], { type: "text/plain" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "all-in-one-chat.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  };
+
+  // Replace the chat with the text file. Returns the number of lines loaded, or -1.
+  B.loadChatText = function (text) {
+    var list = textToChat(text);
+    if (!list.length) return -1;
+    B.log = list;
+    B.contents = textOnly(list.map(function (e) {
+      return { role: e.r === "u" ? "user" : "assistant", parts: [{ text: e.t }] };
+    }));
+    B.saveChat();
+    return list.length;
+  };
 })(window.AIOBuild);
