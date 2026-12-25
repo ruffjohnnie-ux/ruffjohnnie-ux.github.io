@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <link rel="stylesheet" href="build.css?v=3">
 </head>
 <body>
@@ -31,7 +31,7 @@
 
     <section class="panel build-panel" id="setup-panel">
       <h2>1. Add your two keys</h2>
-      <p>This is free end to end. Use a free Gemini key with no card, and a free GitHub token. Do not add a card or billing account to your Google project. On the free Gemini plan there is a daily limit, and Google can use your prompts to improve its products. Your keys stay in this browser on this device. They are not saved on this site or in the repo. You can undo the last save from the chat screen.</p>
+      <p>This is free end to end. Use a free Gemini key with no card, and a free GitHub token. Do not add a card or billing account to your Google project. On the free Gemini plan there is a daily limit, and Google can use your prompts to improve its products. Your keys stay in this browser on this device. They are not saved on this site or in the repo. You can undo the last save from the chat screen. "Check keys" also checks that your token can save to the repo you pick.</p>
       <form id="key-form" class="build-form" novalidate>
         <label class="field-label" for="gemini-key">Gemini API key</label>
         <input class="field-input" id="gemini-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Gemini key">
@@ -39,7 +39,7 @@
         <label class="field-label" for="github-token">GitHub token</label>
         <input class="field-input" id="github-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
 
-        <p class="field-help">Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Make a free GitHub token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained tokens</a>: pick only the repos you want, then set Contents to Read and write.</p>
+        <p class="field-help">Get a free Gemini key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Make a free GitHub token at <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained tokens</a>: pick only the repos you want, then set Contents to Read and write. The token check will tell you if the token can only read.</p>
         <p class="build-status" id="key-status" role="status"></p>
         <button type="submit" class="btn-primary" id="key-check">Check keys</button>
       </form>
@@ -51,7 +51,8 @@
           <select class="field-input" id="repo-select"></select>
 
           <label class="field-label" for="branch-input">Branch</label>
-          <input class="field-input" id="branch-input" type="text" value="main" autocomplete="off" spellcheck="false">
+          <input class="field-input" id="branch-input" type="text" value="main" list="branch-list" autocomplete="off" spellcheck="false">
+          <datalist id="branch-list"></datalist>
 
           <label class="check-line" for="ask-first"><input type="checkbox" id="ask-first" checked> Ask me before the AI saves a file</label>
           <button type="button" class="btn-primary" id="start-build">Start building</button>
@@ -76,6 +77,7 @@
         <p class="chat-repo" id="chat-repo"></p>
         <div class="chat-actions">
           <button type="button" class="clear-btn" id="undo-btn" hidden>Undo last save</button>
+          <button type="button" class="clear-btn" id="open-pr" hidden>Open pull request</button>
           <button type="button" class="clear-btn" id="open-settings">Settings</button>
         </div>
       </div>
@@ -92,6 +94,9 @@
 
       <div class="notes-actions">
         <button type="button" class="clear-btn" id="clear-chat">Clear chat</button>
+        <button type="button" class="clear-btn" id="chat-download">Download chat</button>
+        <button type="button" class="clear-btn" id="chat-import-btn">Load chat</button>
+        <input type="file" id="chat-import" accept=".txt,text/plain" hidden>
       </div>
     </section>
 
@@ -103,6 +108,7 @@
   </footer>
 
   <script src="build-gh.js"></script>
+  <script src="build-search.js"></script>
   <script src="build-api.js"></script>
   <script src="build-branch.js"></script>
   <script src="build-undo.js"></script>
@@ -112,6 +118,7 @@
   <script src="build-approve.js"></script>
   <script src="build-commits.js"></script>
   <script src="build.js"></script>
+  <script src="build-setup.js"></script>
   <script src="site.js" defer></script>
 </body>
 </html>
