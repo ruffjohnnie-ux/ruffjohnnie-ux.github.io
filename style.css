@@ -504,6 +504,61 @@ h2 {
   font-weight: 600;
 }
 
+/* ---- Tools filter ---- */
+
+.tools-filter {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.tools-filter::placeholder {
+  color: var(--muted);
+}
+
+.tools-filter:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tool-list {
+  margin-top: 0.9rem;
+}
+
+/* ---- Update ready bar ---- */
+
+.update-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.update-bar .clear-btn {
+  min-height: 36px;
+  border-color: rgba(110, 231, 183, 0.5);
+  color: var(--accent);
+}
+
 /* ---- Wider screens ---- */
 
 @media (min-width: 600px) {
