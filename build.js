@@ -1,5 +1,6 @@
 // Build page: setup, chat drawing and buttons.
-// The AI logic is in build-agent.js, the GitHub tools in build-api.js and build-save.js.
+// The AI logic is in build-agent.js. The GitHub tools are in build-gh.js,
+// build-api.js, build-branch.js, build-save.js and build-undo.js.
 (function (B) {
   var setupPanel = document.getElementById("setup-panel");
   var chatPanel = document.getElementById("chat-panel");
@@ -30,29 +31,63 @@
 
   function scrollDown() { log.scrollTop = log.scrollHeight; }
 
-  function addBubble(role, text, extra) {
+  var rendering = false;
+  var MAX_LOG = 80;
+
+  function remember(entry) {
+    if (rendering) return;
+    B.log = B.log || [];
+    B.log.push(entry);
+    if (B.log.length > MAX_LOG) B.log = B.log.slice(-MAX_LOG);
+  }
+
+  function makeBubble(role, text, extra) {
     var div = document.createElement("div");
     div.className = "msg " + (role === "user" ? "msg-user" : "msg-ai") + (extra ? " " + extra : "");
     div.textContent = text;
+    return div;
+  }
+
+  function appendNote(text, isError) {
+    var div = document.createElement("p");
+    div.className = "tool-note" + (isError ? " tool-note-err" : "");
+    div.textContent = text;
+    return div;
+  }
+
+  function addBubble(role, text, extra) {
+    var div = makeBubble(role, text, extra);
     log.appendChild(div);
     scrollDown();
+    if (extra !== "msg-pending") remember({ r: role === "user" ? "u" : "a", t: text });
     return div;
   }
 
   function note(text, isError) {
-    var div = document.createElement("p");
-    div.className = "tool-note" + (isError ? " tool-note-err" : "");
-    div.textContent = text;
-    log.appendChild(div);
+    log.appendChild(appendNote(text, isError));
+    scrollDown();
+    remember({ r: "n", t: text, e: isError ? 1 : 0 });
+  }
+
+  function addCard(card) {
+    log.appendChild(card);
     scrollDown();
   }
 
   function renderChat() {
     log.textContent = "";
-    if (!B.contents.length) { addBubble("ai", B.WELCOME); return; }
-    B.textOnly(B.contents).forEach(function (c) {
-      addBubble(c.role === "user" ? "user" : "ai", c.parts[0].text);
-    });
+    rendering = true;
+    var entries = B.log || [];
+    if (!entries.length) {
+      log.appendChild(makeBubble("ai", B.WELCOME));
+    } else {
+      entries.forEach(function (item) {
+        if (item.r === "n") log.appendChild(appendNote(item.t, !!item.e));
+        else log.appendChild(makeBubble(item.r === "u" ? "user" : "ai", item.t));
+      });
+    }
+    rendering = false;
+    scrollDown();
   }
 
   function autoGrow() {
@@ -70,7 +105,15 @@
     if (undoBtn) undoBtn.disabled = state;
   }
 
-  // ---- Model label and undo button ----
+  // ---- Top lines: repo and model ----
+
+  function updateRepoLabel() {
+    var text = "Working on: " + S().repo + " (" + S().branch + ")";
+    if (B.workBranch) {
+      text = "Working on: " + S().repo + ". New branch: " + B.workBranch + ". Saves go here until you open a pull request. Main branch: " + S().branch + ".";
+    }
+    chatRepo.textContent = text;
+  }
 
   function showModel(model) {
     if (modelLabel) {
@@ -80,64 +123,11 @@
 
   function refreshUndo() {
     if (!undoBtn) return;
-    var rec = B.undo;
-    if (!rec && B.loadUndo) rec = B.loadUndo();
-    undoBtn.hidden = !(rec && rec.files && rec.files.length);
-  }
-
-  // ---- Ask before saving (when the box is ticked) ----
-
-  function withApproval(kind, path, message, content) {
-    if (!S().askFirst) return Promise.resolve(true);
-    return new Promise(function (resolve) {
-      showApproval(kind, path, message, content, resolve);
-    });
-  }
-
-  function showApproval(kind, path, message, content, resolve) {
-    var card = document.createElement("div");
-    card.className = "approve-card";
-    var title = document.createElement("p");
-    title.className = "approve-title";
-    title.textContent = kind === "delete" ? "Delete this file?" : "Save this change?";
-    card.appendChild(title);
-    var info = document.createElement("p");
-    info.className = "approve-path";
-    info.textContent = path + " \u2014 " + message;
-    card.appendChild(info);
-    if (kind === "write") {
-      var pre = document.createElement("pre");
-      pre.className = "approve-preview";
-      pre.textContent = content.length > 1800 ? content.slice(0, 1800) + "\n..." : content;
-      card.appendChild(pre);
-    }
-    var row = document.createElement("div");
-    row.className = "approve-actions";
-    var save = document.createElement("button");
-    save.type = "button";
-    save.className = "btn-primary";
-    save.textContent = kind === "delete" ? "Delete on GitHub" : "Save to GitHub";
-    var cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "clear-btn";
-    cancel.textContent = "Cancel";
-    row.appendChild(save);
-    row.appendChild(cancel);
-    card.appendChild(row);
-    var stateLine = document.createElement("p");
-    stateLine.className = "notes-status";
-    card.appendChild(stateLine);
-    log.appendChild(card);
-    scrollDown();
-
-    function finish(ok) {
-      save.disabled = true;
-      cancel.disabled = true;
-      stateLine.textContent = ok ? "Saving to GitHub..." : "Cancelled. Nothing was saved.";
-      resolve(ok);
-    }
-    save.addEventListener("click", function () { finish(true); });
-    cancel.addEventListener("click", function () { finish(false); });
+    if (B.loadUndo) B.loadUndo();
+    var list = B.undos || [];
+    var rec = list[list.length - 1] || null;
+    undoBtn.hidden = !rec;
+    if (rec) undoBtn.title = rec.label || "";
   }
 
   // ---- Setup flow ----
@@ -192,11 +182,12 @@
   function showChat() {
     setupPanel.hidden = true;
     chatPanel.hidden = false;
-    chatRepo.textContent = "Working on: " + S().repo + " (" + S().branch + ")";
+    updateRepoLabel();
     showModel(B.model);
     refreshUndo();
     renderChat();
     autoGrow();
+    if (B.refreshCommits) B.refreshCommits();
   }
 
   // ---- Events ----
@@ -235,6 +226,7 @@
     S().repo = repo;
     S().branch = branchInput.value.trim() || "main";
     S().askFirst = askFirst.checked;
+    B.workBranch = null;
     B.saveSettings();
     showChat();
   });
@@ -242,6 +234,7 @@
   forgetBtn.addEventListener("click", function () {
     if (!window.confirm("Remove the saved keys and repo from this browser?")) return;
     B.forgetSettings();
+    B.workBranch = null;
     showSetup();
   });
 
@@ -285,6 +278,7 @@
       if (out && out.error) note(out.error, true);
       else note((out && out.result) || "Undone.");
       refreshUndo();
+      if (B.refreshCommits) B.refreshCommits();
     }).catch(function (e) {
       note("Could not undo: " + e.message, true);
       refreshUndo();
@@ -296,9 +290,11 @@
   clearBtn.addEventListener("click", function () {
     if (B.busy) return;
     B.contents = [];
+    B.log = [];
     B.saveChat();
     log.textContent = "";
     addBubble("ai", B.WELCOME);
+    remember({ r: "a", t: B.WELCOME });
     input.focus();
   });
 
@@ -306,12 +302,13 @@
 
   B.addBubble = addBubble;
   B.note = note;
+  B.addCard = addCard;
   B.setBusy = setBusy;
-  B.ask = withApproval;
   B.onNeedSetup = showSetup;
   B.focusInput = function () { input.focus(); };
   B.onModelChange = showModel;
   B.onUndoChange = refreshUndo;
+  B.onBranchChange = function () { updateRepoLabel(); if (B.refreshCommits) B.refreshCommits(); };
 
   B.loadSettings();
   B.loadChat();
