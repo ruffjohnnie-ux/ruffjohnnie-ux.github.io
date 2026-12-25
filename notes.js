@@ -5,6 +5,8 @@
   var status = document.getElementById("notes-status");
   var clearBtn = document.getElementById("notes-clear");
   var downloadBtn = document.getElementById("notes-download");
+  var importBtn = document.getElementById("notes-import-btn");
+  var importInput = document.getElementById("notes-import");
   if (!box || !status || !clearBtn) return;
 
   var timer = null;
@@ -62,4 +64,37 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     status.textContent = "Notes downloaded.";
   });
+
+  if (importBtn && importInput) {
+    importBtn.addEventListener("click", function () {
+      importInput.click();
+    });
+    importInput.addEventListener("change", function () {
+      var file = importInput.files && importInput.files[0];
+      if (!file) return;
+      if (file.size > 2000000) {
+        status.textContent = "That file is too big. Pick a text file under 2 MB.";
+        importInput.value = "";
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var text = String(reader.result || "");
+        if (box.value && !window.confirm("Replace your current notes with the text from this file?")) {
+          importInput.value = "";
+          return;
+        }
+        box.value = text;
+        clearTimeout(timer);
+        save();
+        status.textContent = "Notes loaded from " + file.name + ".";
+        importInput.value = "";
+      };
+      reader.onerror = function () {
+        status.textContent = "Could not read that file.";
+        importInput.value = "";
+      };
+      reader.readAsText(file);
+    });
+  }
 })();
