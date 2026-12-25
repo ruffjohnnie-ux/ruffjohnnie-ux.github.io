@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="style.css?v=2">
-  <link rel="stylesheet" href="build.css?v=2">
+  <link rel="stylesheet" href="build.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -58,6 +58,16 @@
         </div>
       </div>
 
+      <details class="first-test">
+        <summary>First test with your real keys</summary>
+        <ol>
+          <li>Tap "Check keys". Pick your repo and branch.</li>
+          <li>Ask for one small change, for example: "Change one word on tools.html."</li>
+          <li>Check the change in the approve card, then tap "Save to GitHub".</li>
+          <li>Wait about one minute, then open your site and see the change.</li>
+        </ol>
+      </details>
+
       <p class="notes-actions"><button type="button" class="clear-btn" id="forget-keys" hidden>Remove saved keys</button></p>
     </section>
 
@@ -70,6 +80,7 @@
         </div>
       </div>
       <p class="chat-model" id="chat-model"></p>
+      <ul class="commit-list" id="chat-commits" aria-label="Recent saves" hidden></ul>
 
       <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
 
@@ -91,9 +102,15 @@
     <p><span class="footer-name">All In One</span> &middot; Made with <a href="https://freebuff.com">Freebuff</a></p>
   </footer>
 
+  <script src="build-gh.js"></script>
   <script src="build-api.js"></script>
+  <script src="build-branch.js"></script>
+  <script src="build-undo.js"></script>
   <script src="build-save.js"></script>
+  <script src="build-store.js"></script>
   <script src="build-agent.js"></script>
+  <script src="build-approve.js"></script>
+  <script src="build-commits.js"></script>
   <script src="build.js"></script>
   <script src="site.js" defer></script>
 </body>
