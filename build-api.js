@@ -1,86 +1,7 @@
-// GitHub helpers and read tools for the Build page.
+// Tool list and read tools for the Build page.
 window.AIOBuild = window.AIOBuild || {};
 (function (B) {
   var MAX_FILE = 60000;
-
-  function S() { return B.getSettings(); }
-
-  function gh(path, opts, token) {
-    opts = opts || {};
-    var headers = {
-      "Authorization": "Bearer " + (token || S().githubToken),
-      "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28"
-    };
-    var init = { method: opts.method || "GET", headers: headers };
-    if (opts.body) {
-      headers["Content-Type"] = "application/json";
-      init.body = JSON.stringify(opts.body);
-    }
-    return fetch("https://api.github.com" + path, init).then(function (res) {
-      return res.text().then(function (text) {
-        var data = null;
-        try { data = text ? JSON.parse(text) : null; } catch (e) {}
-        if (!res.ok) {
-          var err = new Error((data && data.message) || ("GitHub error " + res.status));
-          err.status = res.status;
-          if (res.status === 401) err.userMessage = "That GitHub token did not work. Check it and try again.";
-          else if (res.status === 403) err.userMessage = "GitHub said no. Check the token has Contents: Read and write for this repo.";
-          else if (res.status === 404) err.userMessage = "GitHub could not find that. Check the repo, branch and file path.";
-          else if (res.status === 422) err.userMessage = "GitHub could not save that change. The file may have changed. Try again.";
-          throw err;
-        }
-        return data;
-      });
-    }, function () {
-      var e = new Error("network");
-      e.userMessage = "I could not connect to GitHub. Check your internet and try again.";
-      throw e;
-    });
-  }
-
-  function repoInfo() {
-    var p = S().repo.split("/");
-    return { owner: p[0] || "", repo: p[1] || "" };
-  }
-
-  function cleanPath(path) {
-    path = String(path || "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/\/+$/, "");
-    var parts = path.split("/");
-    for (var i = 0; i < parts.length; i++) {
-      if (!parts[i] || parts[i] === "." || parts[i] === "..") return "";
-    }
-    return path;
-  }
-
-  function encPath(path) {
-    return cleanPath(path).split("/").map(encodeURIComponent).join("/");
-  }
-
-  function b64encode(str) {
-    var bytes = new TextEncoder().encode(str);
-    var bin = "";
-    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
-  }
-
-  function b64decode(b64) {
-    var bin = atob(String(b64 || "").replace(/\s/g, ""));
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
-  }
-
-  // Read the current file: { sha, content }. sha is null when the file is new.
-  function getOld(path) {
-    var r = repoInfo();
-    return gh("/repos/" + r.owner + "/" + r.repo + "/contents/" + encPath(path) + "?ref=" + encodeURIComponent(S().branch))
-      .then(function (data) {
-        if (!data || data.type !== "file") return { sha: null, content: null };
-        return { sha: data.sha, content: b64decode(data.content || "") };
-      })
-      .catch(function (e) { if (e.status === 404) return { sha: null, content: null }; throw e; });
-  }
 
   var TOOLS = [
     {
@@ -152,6 +73,29 @@ window.AIOBuild = window.AIOBuild || {};
       }
     },
     {
+      name: "start_branch",
+      description: "Make a new branch from the current branch and work on it. New saves go to the new branch until a pull request is opened. Use this for bigger changes.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: { type: "string", description: "Short branch name, for example build/fix-nav. Letters, numbers, dash, slash, dot and underscore only." }
+        },
+        required: ["name"]
+      }
+    },
+    {
+      name: "open_pull_request",
+      description: "Open a pull request from the new branch into the main branch, for Johnnie to check and merge on GitHub. New saves go back to the main branch after this.",
+      parameters: {
+        type: "object",
+        properties: {
+          title: { type: "string", description: "Short title for the pull request." },
+          body: { type: "string", description: "Short list of what changed." }
+        },
+        required: ["title"]
+      }
+    },
+    {
       name: "delete_file",
       description: "Delete one file from the repository. This makes a commit on the branch.",
       parameters: {
@@ -166,9 +110,9 @@ window.AIOBuild = window.AIOBuild || {};
   ];
 
   function toolList(folder) {
-    var r = repoInfo();
-    var prefix = cleanPath(folder || "");
-    return gh("/repos/" + r.owner + "/" + r.repo + "/git/trees/" + encodeURIComponent(S().branch) + "?recursive=1").then(function (data) {
+    var r = B.repoInfo();
+    var prefix = B.cleanPath(folder || "");
+    return B.gh("/repos/" + r.owner + "/" + r.repo + "/git/trees/" + encodeURIComponent(B.curBranch()) + "?recursive=1").then(function (data) {
       var list = (data.tree || []).filter(function (e) { return e.type === "blob"; }).map(function (e) { return e.path; });
       if (prefix) list = list.filter(function (p) { return p.indexOf(prefix + "/") === 0; });
       if (data.truncated) list = list.slice(0, 400);
@@ -178,15 +122,15 @@ window.AIOBuild = window.AIOBuild || {};
   }
 
   function toolRead(path) {
-    var clean = cleanPath(path);
+    var clean = B.cleanPath(path);
     if (!clean) return Promise.resolve({ error: "That file path is not allowed." });
-    var r = repoInfo();
-    return gh("/repos/" + r.owner + "/" + r.repo + "/contents/" + encPath(clean) + "?ref=" + encodeURIComponent(S().branch)).then(function (data) {
+    var r = B.repoInfo();
+    return B.gh("/repos/" + r.owner + "/" + r.repo + "/contents/" + B.encPath(clean) + "?ref=" + encodeURIComponent(B.curBranch())).then(function (data) {
       if (Array.isArray(data)) {
         return { result: "That is a folder, not a file. Items:\n" + data.map(function (i) { return i.path; }).join("\n") };
       }
       if (!data || data.type !== "file") return { error: "That is not a file." };
-      var text = b64decode(data.content || "");
+      var text = B.b64decode(data.content || "");
       if (text.indexOf("\u0000") !== -1) return { error: "That looks like a binary file. I cannot read it as text." };
       if (text.length > MAX_FILE) {
         return { result: text.slice(0, MAX_FILE) + "\n\n[File is long. Only the first " + MAX_FILE + " characters are shown.]" };
@@ -200,9 +144,9 @@ window.AIOBuild = window.AIOBuild || {};
   function toolSearch(query) {
     query = String(query || "").trim();
     if (!query) return Promise.resolve({ error: "Give a word or phrase to search for." });
-    var r = repoInfo();
+    var r = B.repoInfo();
     var q = query + " repo:" + r.owner + "/" + r.repo;
-    return gh("/search/code?per_page=30&q=" + encodeURIComponent(q)).then(function (data) {
+    return B.gh("/search/code?per_page=30&q=" + encodeURIComponent(q)).then(function (data) {
       var items = (data && data.items) || [];
       if (!items.length) return { result: "No files matched." };
       return { result: items.map(function (i) { return i.path; }).join("\n") };
@@ -216,6 +160,10 @@ window.AIOBuild = window.AIOBuild || {};
     if (name === "list_files") return toolList(args.folder);
     if (name === "read_file") return toolRead(args.path);
     if (name === "search_files") return toolSearch(args.query);
+    if (name === "start_branch" || name === "open_pull_request") {
+      if (!B.branchTool) return Promise.resolve({ error: "The branch tools did not load. Reload the page." });
+      return B.branchTool(name, args);
+    }
     if (name === "write_file" || name === "delete_file" || name === "save_files") {
       if (!B.saveTool) return Promise.resolve({ error: "The save tools did not load. Reload the page." });
       return B.saveTool(name, args);
@@ -234,17 +182,12 @@ window.AIOBuild = window.AIOBuild || {};
       return "Saving " + n + (n === 1 ? " file" : " files");
     }
     if (name === "delete_file") return "Deleting " + (args.path || "file");
+    if (name === "start_branch") return "Making a new branch " + (args.name || "");
+    if (name === "open_pull_request") return "Opening a pull request: " + (args.title || "");
     return name;
   }
 
-  B.gh = gh;
   B.tools = TOOLS;
   B.runTool = runTool;
   B.toolLine = toolLine;
-  B.repoInfo = repoInfo;
-  B.cleanPath = cleanPath;
-  B.encPath = encPath;
-  B.b64encode = b64encode;
-  B.b64decode = b64decode;
-  B.getOld = getOld;
 })(window.AIOBuild);
