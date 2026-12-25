@@ -1,19 +1,7 @@
-// Build page: setup, chat drawing and buttons.
-// The AI logic is in build-agent.js. The GitHub tools are in build-gh.js,
-// build-api.js, build-branch.js, build-save.js and build-undo.js.
+// Build page: chat drawing and chat buttons.
+// Setup is in build-setup.js. The AI logic is in build-agent.js. The GitHub
+// tools are in build-gh.js, build-api.js, build-branch.js, build-save.js and build-undo.js.
 (function (B) {
-  var setupPanel = document.getElementById("setup-panel");
-  var chatPanel = document.getElementById("chat-panel");
-  var keyForm = document.getElementById("key-form");
-  var geminiInput = document.getElementById("gemini-key");
-  var tokenInput = document.getElementById("github-token");
-  var keyStatus = document.getElementById("key-status");
-  var repoStep = document.getElementById("repo-step");
-  var repoSelect = document.getElementById("repo-select");
-  var branchInput = document.getElementById("branch-input");
-  var askFirst = document.getElementById("ask-first");
-  var startBtn = document.getElementById("start-build");
-  var forgetBtn = document.getElementById("forget-keys");
   var chatRepo = document.getElementById("chat-repo");
   var modelLabel = document.getElementById("chat-model");
   var openSettings = document.getElementById("open-settings");
@@ -23,7 +11,11 @@
   var sendBtn = document.getElementById("send-btn");
   var clearBtn = document.getElementById("clear-chat");
   var undoBtn = document.getElementById("undo-btn");
-  if (!setupPanel || !chatPanel || !keyForm || !geminiInput || !tokenInput || !log || !form || !input || !sendBtn) return;
+  var prBtn = document.getElementById("open-pr");
+  var chatDownloadBtn = document.getElementById("chat-download");
+  var chatImportBtn = document.getElementById("chat-import-btn");
+  var chatImportInput = document.getElementById("chat-import");
+  if (!log || !form || !input || !sendBtn) return;
 
   function S() { return B.settings; }
 
@@ -61,6 +53,19 @@
     scrollDown();
     if (extra !== "msg-pending") remember({ r: role === "user" ? "u" : "a", t: text });
     return div;
+  }
+
+  function addRetry(bubble, fn) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "clear-btn retry-btn";
+    btn.textContent = "Try again";
+    btn.addEventListener("click", function () {
+      if (B.busy) return;
+      btn.disabled = true;
+      fn();
+    });
+    bubble.appendChild(btn);
   }
 
   function note(text, isError) {
@@ -103,9 +108,10 @@
     openSettings.disabled = state;
     clearBtn.disabled = state;
     if (undoBtn) undoBtn.disabled = state;
+    if (prBtn) prBtn.disabled = state;
   }
 
-  // ---- Top lines: repo and model ----
+  // ---- Top lines: repo, branch, model and undo ----
 
   function updateRepoLabel() {
     var text = "Working on: " + S().repo + " (" + S().branch + ")";
@@ -113,6 +119,10 @@
       text = "Working on: " + S().repo + ". New branch: " + B.workBranch + ". Saves go here until you open a pull request. Main branch: " + S().branch + ".";
     }
     chatRepo.textContent = text;
+  }
+
+  function refreshPr() {
+    if (prBtn) prBtn.hidden = !B.workBranch;
   }
 
   function showModel(model) {
@@ -130,117 +140,11 @@
     if (rec) undoBtn.title = rec.label || "";
   }
 
-  // ---- Setup flow ----
-
-  function loadRepos() {
-    return B.gh("/user/repos?per_page=100&sort=pushed", {}, S().githubToken).then(function (list) {
-      repoSelect.textContent = "";
-      var repos = (list || []).filter(function (r) { return r && r.full_name; });
-      if (!repos.length) {
-        repoSelect.appendChild(new Option("No repos found for this token", ""));
-      } else {
-        repos.forEach(function (r) {
-          repoSelect.appendChild(new Option(r.full_name + (r.private ? " (private)" : ""), r.full_name));
-        });
-        var found = repos.some(function (r) { return r.full_name === S().repo; });
-        if (found) repoSelect.value = S().repo;
-        else if (repos.length === 1) repoSelect.value = repos[0].full_name;
-      }
-      branchInput.value = S().branch || "main";
-      askFirst.checked = S().askFirst !== false;
-      return repos;
-    }).catch(function (e) {
-      var err = new Error(e.message);
-      err.userMessage = (e.status === 401 || e.status === 403)
-        ? "That GitHub token did not work. Make sure it can read the repos you picked."
-        : (e.userMessage || "Could not load your repos: " + e.message);
-      throw err;
-    });
-  }
-
-  function showSetup() {
-    chatPanel.hidden = true;
-    setupPanel.hidden = false;
-    keyStatus.textContent = "";
-    geminiInput.value = "";
-    tokenInput.value = "";
-    geminiInput.placeholder = S().geminiKey ? "Saved. Paste a new key to change it." : "Paste your Gemini key";
-    tokenInput.placeholder = S().githubToken ? "Saved. Paste a new token to change it." : "github_pat_...";
-    forgetBtn.hidden = !(S().geminiKey || S().githubToken || S().repo);
-    repoStep.hidden = true;
-    if (S().githubToken) {
-      keyStatus.textContent = "Loading your repos...";
-      loadRepos().then(function () {
-        keyStatus.textContent = "Pick a repo below.";
-        repoStep.hidden = false;
-      }).catch(function (e) {
-        keyStatus.textContent = e.userMessage || e.message;
-      });
-    }
-  }
-
-  function showChat() {
-    setupPanel.hidden = true;
-    chatPanel.hidden = false;
-    updateRepoLabel();
-    showModel(B.model);
-    refreshUndo();
-    renderChat();
-    autoGrow();
-    if (B.refreshCommits) B.refreshCommits();
-  }
-
   // ---- Events ----
-
-  keyForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var gk = geminiInput.value.trim();
-    var tk = tokenInput.value.trim();
-    if (gk) S().geminiKey = gk;
-    if (tk) S().githubToken = tk;
-    if (!S().geminiKey || !S().githubToken) {
-      keyStatus.textContent = "Paste both keys first.";
-      return;
-    }
-    keyStatus.textContent = "Checking keys...";
-    B.checkGemini(S().geminiKey).then(function () {
-      return loadRepos();
-    }).then(function () {
-      B.saveSettings();
-      keyStatus.textContent = "Keys look good. Pick a repo below.";
-      geminiInput.value = "";
-      tokenInput.value = "";
-      geminiInput.placeholder = "Saved. Paste a new key to change it.";
-      tokenInput.placeholder = "Saved. Paste a new token to change it.";
-      forgetBtn.hidden = false;
-      repoStep.hidden = false;
-      repoSelect.focus();
-    }).catch(function (e) {
-      keyStatus.textContent = e.userMessage || ("Could not check the keys: " + (e.message || "try again."));
-    });
-  });
-
-  startBtn.addEventListener("click", function () {
-    var repo = repoSelect.value;
-    if (!repo) { keyStatus.textContent = "Pick a repo first."; return; }
-    S().repo = repo;
-    S().branch = branchInput.value.trim() || "main";
-    S().askFirst = askFirst.checked;
-    B.workBranch = null;
-    B.saveSettings();
-    showChat();
-  });
-
-  forgetBtn.addEventListener("click", function () {
-    if (!window.confirm("Remove the saved keys and repo from this browser?")) return;
-    B.forgetSettings();
-    B.workBranch = null;
-    showSetup();
-  });
 
   openSettings.addEventListener("click", function () {
     if (B.busy) return;
-    showSetup();
+    if (B.showSetup) B.showSetup();
   });
 
   form.addEventListener("submit", function (e) {
@@ -287,6 +191,24 @@
     });
   });
 
+  if (prBtn) prBtn.addEventListener("click", function () {
+    if (B.busy || !B.workBranch) return;
+    var title = window.prompt("Pull request title", "Update from Build");
+    if (title === null) return;
+    title = title.trim() || "Update from Build";
+    prBtn.disabled = true;
+    B.branchTool("open_pull_request", { title: title, body: "Changes from the Build page." }).then(function (out) {
+      if (out && out.error) note(out.error, true);
+      else note((out && out.result) || "Opened the pull request.");
+      refreshPr();
+      if (B.refreshCommits) B.refreshCommits();
+    }).catch(function (e) {
+      note("Could not open the pull request: " + e.message, true);
+    }).then(function () {
+      if (prBtn) prBtn.disabled = B.busy;
+    });
+  });
+
   clearBtn.addEventListener("click", function () {
     if (B.busy) return;
     B.contents = [];
@@ -298,21 +220,62 @@
     input.focus();
   });
 
-  // ---- Wire the shared helpers and start ----
+  if (chatDownloadBtn) chatDownloadBtn.addEventListener("click", function () {
+    if (B.busy) return;
+    B.downloadChat();
+    note("Chat saved to all-in-one-chat.txt.");
+  });
+
+  if (chatImportBtn && chatImportInput) {
+    chatImportBtn.addEventListener("click", function () {
+      if (!B.busy) chatImportInput.click();
+    });
+    chatImportInput.addEventListener("change", function () {
+      var file = chatImportInput.files && chatImportInput.files[0];
+      chatImportInput.value = "";
+      if (!file) return;
+      if (file.size > 1000000) {
+        note("That file is too big. Use a chat file under 1 MB.", true);
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        if (!window.confirm("Replace the chat on this page with the loaded chat?")) return;
+        var n = B.loadChatText(String(reader.result || ""));
+        if (n < 0) {
+          note("That file has no chat in it. Load a file saved with Download chat.", true);
+          return;
+        }
+        renderChat();
+        note("Loaded " + n + (n === 1 ? " line" : " lines") + " from " + file.name + ".");
+      };
+      reader.onerror = function () { note("Could not read that file.", true); };
+      reader.readAsText(file);
+    });
+  }
+
+  // ---- Wire the shared helpers ----
 
   B.addBubble = addBubble;
+  B.addRetry = addRetry;
   B.note = note;
   B.addCard = addCard;
   B.setBusy = setBusy;
-  B.onNeedSetup = showSetup;
+  B.renderChat = renderChat;
+  B.showModel = showModel;
   B.focusInput = function () { input.focus(); };
   B.onModelChange = showModel;
   B.onUndoChange = refreshUndo;
-  B.onBranchChange = function () { updateRepoLabel(); if (B.refreshCommits) B.refreshCommits(); };
+  B.onBranchChange = function () { updateRepoLabel(); refreshPr(); if (B.refreshCommits) B.refreshCommits(); };
 
-  B.loadSettings();
-  B.loadChat();
-  if (B.loadUndo) B.loadUndo();
-  if (S().geminiKey && S().githubToken && S().repo) showChat();
-  else showSetup();
+  // Called by build-setup.js when the keys, repo and branch are ready.
+  B.startView = function () {
+    updateRepoLabel();
+    refreshPr();
+    showModel(B.model);
+    refreshUndo();
+    renderChat();
+    autoGrow();
+    if (B.refreshCommits) B.refreshCommits();
+  };
 })(window.AIOBuild);
