@@ -225,6 +225,99 @@
   overflow-wrap: anywhere;
 }
 
+.approve-file {
+  margin: 0.7rem 0 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.approve-diff {
+  max-height: 220px;
+  margin-top: 0.45rem;
+  padding: 0.5rem 0.6rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.approve-diff-head {
+  margin: 0 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.diff-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-add {
+  color: #86efac;
+}
+
+.diff-del {
+  color: #fca5a5;
+}
+
+.diff-more {
+  margin-top: 0.3rem;
+  color: var(--muted);
+}
+
+.approve-full {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.approve-full summary {
+  min-height: 32px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.commit-list {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.commit-list li {
+  padding: 0.15rem 0;
+  overflow-wrap: anywhere;
+}
+
+.commit-list li::before {
+  content: "\2022 ";
+}
+
+.first-test {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.first-test summary {
+  min-height: 32px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.first-test ol {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.first-test li {
+  margin-top: 0.25rem;
+}
+
 .approve-actions {
   display: flex;
   flex-wrap: wrap;
