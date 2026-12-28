@@ -61,40 +61,64 @@ window.AIOBuild = window.AIOBuild || {};
     notify();
   };
 
-  // ---- Undo the last save (one step back) ----
+  // ---- Undo the last n saves, newest first ----
+  // Each save goes back to the files it changed. Saves are dropped only when
+  // all their files went back.
 
-  B.undoLast = function () {
+  B.undoCount = function (n) {
     B.loadUndo();
     var list = B.undos || [];
-    if (!list.length) return Promise.resolve({ error: "There is nothing to undo." });
-    var rec = list[list.length - 1];
-    var done = [], failed = "";
-    return rec.files.reduce(function (chain, f) {
-      return chain.then(function () {
-        var br = f.branch || S().branch;
-        if (typeof f.prev !== "string") {
-          return B.getOld(f.path, br).then(function (curFile) {
-            if (!curFile.sha) { done.push(f.path); return; }
-            return B.gh(url(f.path), {
-              method: "DELETE",
-              body: { message: "Undo last change to " + f.path, sha: curFile.sha, branch: br }
-            }).then(function () { done.push(f.path); });
+    n = Math.min(Math.max(1, n | 0), list.length);
+    if (!n) return Promise.resolve({ error: "There is nothing to undo." });
+    var recs = list.slice(list.length - n).reverse();
+    var done = [], count = 0, failed = "";
+
+    function undoFile(f) {
+      var br = f.branch || S().branch;
+      if (typeof f.prev !== "string") {
+        return B.getOld(f.path, br).then(function (curFile) {
+          if (!curFile.sha) return;
+          return B.gh(url(f.path), {
+            method: "DELETE",
+            body: { message: "Undo last change to " + f.path, sha: curFile.sha, branch: br }
           });
-        }
-        return B.putFile(f.path, f.prev, "Undo last change to " + f.path, br).then(function () { done.push(f.path); });
-      }).catch(function (e) {
-        failed = f.path + " (" + e.message + ")";
-        B.note("Could not undo " + f.path + ": " + e.message, true);
+        });
+      }
+      return B.putFile(f.path, f.prev, "Undo last change to " + f.path, br);
+    }
+
+    return recs.reduce(function (chain, rec) {
+      return chain.then(function () {
+        if (failed) return;
+        return rec.files.reduce(function (c, f) {
+          return c.then(function () {
+            if (failed) return;
+            return undoFile(f).then(function () {
+              done.push(f.path);
+            }, function (e) {
+              failed = f.path + " (" + e.message + ")";
+              B.note("Could not undo " + f.path + ": " + e.message, true);
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          if (failed) return;
+          count++;
+          B.undos = B.undos.slice(0, -1);
+        });
       });
     }, Promise.resolve()).then(function () {
+      B.undo = B.undos[B.undos.length - 1] || null;
+      store();
+      notify();
       if (!failed) {
-        B.undos = list.slice(0, -1);
-        B.undo = B.undos[B.undos.length - 1] || null;
-        store();
-        notify();
-        return { result: "Undid the last save for: " + done.join(", ") };
+        return { result: "Undid " + count + (count === 1 ? " save" : " saves") + " for: " + done.join(", ") };
       }
       return { error: "Could not undo all files. Failed: " + failed + ". Undone: " + done.join(", ") + "." };
     });
+  };
+
+  // Undo the last save (one step back).
+  B.undoLast = function () {
+    return B.undoCount(1);
   };
 })(window.AIOBuild);

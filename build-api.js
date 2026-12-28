@@ -51,7 +51,7 @@ window.AIOBuild = window.AIOBuild || {};
     },
     {
       name: "save_files",
-      description: "Save one or more text files in one go. Johnnie approves once, then each file is committed. Use this when you change more than one file.",
+      description: "Save one or more text files in one go. Johnnie approves once, then all files are saved in one commit. Use this when you change more than one file.",
       parameters: {
         type: "object",
         properties: {
