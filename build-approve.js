@@ -41,9 +41,51 @@ window.AIOBuild = window.AIOBuild || {};
     return "https://" + r.owner + ".github.io/" + r.repo + "/";
   }
 
-  function previewHtml(path, content) {
+  // Put new CSS and JS files from the same change into the preview page,
+  // so a style or script change shows up in the preview.
+  function dirOf(path) {
+    var p = String(path || "").split("/");
+    p.pop();
+    return p;
+  }
+
+  function resolvePath(fromPath, ref) {
+    if (/^[a-z]+:|^\/\//i.test(ref)) return "";
+    ref = String(ref || "").split("#")[0].split("?")[0];
+    if (!ref) return "";
+    var parts = ref.charAt(0) === "/" ? [] : dirOf(fromPath);
+    ref.split("/").forEach(function (seg) {
+      if (!seg || seg === ".") return;
+      if (seg === "..") parts.pop();
+      else parts.push(seg);
+    });
+    return parts.join("/");
+  }
+
+  function inlineAssets(html, path, files) {
+    var assets = {};
+    (files || []).forEach(function (f) {
+      if (f && f.path && typeof f.content === "string") assets[f.path] = f.content;
+    });
+    html = html.replace(/<link\b[^>]*>/gi, function (tag) {
+      if (!/rel\s*=\s*["']?stylesheet/i.test(tag)) return tag;
+      var m = tag.match(/href\s*=\s*["']([^"']+)["']/i);
+      if (!m) return tag;
+      var key = resolvePath(path, m[1]);
+      if (!key || typeof assets[key] !== "string") return tag;
+      return "<style>\n" + assets[key].replace(/<\/style/gi, "<\\/style") + "\n</style>";
+    });
+    html = html.replace(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>\s*<\/script>/gi, function (tag, src) {
+      var key = resolvePath(path, src);
+      if (!key || typeof assets[key] !== "string") return tag;
+      return "<script>\n" + assets[key].replace(/<\/script/gi, "<\\/script") + "\n</script>";
+    });
+    return html;
+  }
+
+  function previewHtml(path, content, files) {
     var base = siteBase();
-    var html = String(content || "");
+    var html = inlineAssets(String(content || ""), path, files);
     var tag = base ? '<base href="' + base + '">' : "";
     if (tag) {
       if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + tag; });
@@ -55,17 +97,17 @@ window.AIOBuild = window.AIOBuild || {};
     setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
   }
 
-  function addPreviewButton(card, path, newText) {
+  function addPreviewButton(card, path, newText, files) {
     if (!/\.html?$/i.test(path)) return;
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "clear-btn approve-preview-btn";
     btn.textContent = "Preview in new tab";
-    btn.addEventListener("click", function () { previewHtml(path, newText); });
+    btn.addEventListener("click", function () { previewHtml(path, newText, files); });
     card.appendChild(btn);
   }
 
-  function addDiffBlock(card, path, oldText, newText) {
+  function addDiffBlock(card, path, oldText, newText, files) {
     var box = document.createElement("div");
     box.className = "approve-diff";
     var d = diffLines(oldText, newText);
@@ -93,7 +135,7 @@ window.AIOBuild = window.AIOBuild || {};
       }
     }
     card.appendChild(box);
-    addPreviewButton(card, path, newText);
+    addPreviewButton(card, path, newText, files);
 
     var det = document.createElement("details");
     det.className = "approve-full";
@@ -146,7 +188,7 @@ window.AIOBuild = window.AIOBuild || {};
           sub.className = "approve-file";
           sub.textContent = f.path;
           card.appendChild(sub);
-          addDiffBlock(card, f.path, f.old, f.content);
+          addDiffBlock(card, f.path, f.old, f.content, more.files);
         });
       } else {
         addDiffBlock(card, path, more == null ? null : more, content);
