@@ -14,6 +14,9 @@
   var askFirst = document.getElementById("ask-first");
   var startBtn = document.getElementById("start-build");
   var forgetBtn = document.getElementById("forget-keys");
+  var savedTarget = document.getElementById("saved-target");
+  var savedBox = document.getElementById("saved-box");
+  var dropBranch = document.getElementById("drop-branch");
   if (!setupPanel || !chatPanel || !keyForm || !geminiInput || !tokenInput || !keyStatus || !repoStep || !repoSelect || !branchInput || !startBtn) return;
 
   function S() { return B.settings; }
@@ -84,6 +87,25 @@
 
   // ---- Show and hide ----
 
+  // Show where saves go, and let Johnnie stop using a test branch.
+  function renderSaved() {
+    if (!savedTarget) return;
+    if (!S().repo) {
+      if (savedBox) savedBox.hidden = true;
+      savedTarget.hidden = true;
+      if (dropBranch) dropBranch.hidden = true;
+      return;
+    }
+    var text = "Saved: " + S().repo + ", main branch " + S().branch + ".";
+    if (B.workBranch) {
+      text = "Saved: " + S().repo + ", main branch " + S().branch + ". Test branch: " + B.workBranch + ". Saves go to " + B.workBranch + ".";
+    }
+    savedTarget.textContent = text;
+    if (savedBox) savedBox.hidden = false;
+    savedTarget.hidden = false;
+    if (dropBranch) dropBranch.hidden = !B.workBranch;
+  }
+
   function showSetup() {
     chatPanel.hidden = true;
     setupPanel.hidden = false;
@@ -93,6 +115,7 @@
     geminiInput.placeholder = S().geminiKey ? "Saved. Paste a new key to change it." : "Paste your Gemini key";
     tokenInput.placeholder = S().githubToken ? "Saved. Paste a new token to change it." : "github_pat_...";
     forgetBtn.hidden = !(S().geminiKey || S().githubToken || S().repo);
+    renderSaved();
     repoStep.hidden = true;
     if (S().githubToken) {
       keyStatus.textContent = "Loading your repos...";
@@ -175,16 +198,29 @@
         keyStatus.textContent = "Branch \"" + br + "\" was not found in this repo. Pick one from the list.";
         return;
       }
+      // Keep the test branch when the repo is the same; drop it for another repo.
+      var sameRepo = !!(B.workBranch && S().repo === repo);
       S().repo = repo;
       S().branch = br;
       S().askFirst = askFirst.checked;
-      B.setWorkBranch(null);
+      if (!sameRepo) B.setWorkBranch(null);
       B.saveSettings();
       showChat();
+      if (sameRepo && B.workBranch && B.note) {
+        B.note("Still on the test branch " + B.workBranch + ". New saves go there, not to " + br + ".", false);
+      }
       if (!info.canWrite && B.note) {
         B.note("GitHub says this token may not save to this repo. Try a small change. If the save fails, set Contents to Read and write, then check the keys again.", true);
       }
     }, function () { startBtn.disabled = false; });
+  });
+
+  if (dropBranch) dropBranch.addEventListener("click", function () {
+    if (!B.workBranch) return;
+    var name = B.workBranch;
+    if (!window.confirm("Stop using the test branch " + name + "? New saves go to " + S().branch + ". Nothing on GitHub changes.")) return;
+    B.setWorkBranch(null);
+    renderSaved();
   });
 
   forgetBtn.addEventListener("click", function () {
