@@ -74,6 +74,88 @@
     remember({ r: "n", t: text, e: isError ? 1 : 0 });
   }
 
+  // A note with links, for example the commit on GitHub after a save.
+  function noteLink(text, links) {
+    var p = document.createElement("p");
+    p.className = "tool-note";
+    if (text) p.appendChild(document.createTextNode(text));
+    var plain = text || "";
+    (links || []).forEach(function (l) {
+      var a = document.createElement("a");
+      a.href = l.h;
+      a.textContent = l.t;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      if (p.childNodes.length) p.appendChild(document.createElement("br"));
+      p.appendChild(a);
+      plain += (plain ? "\n" : "") + l.t + ": " + l.h;
+    });
+    log.appendChild(p);
+    scrollDown();
+    remember({ r: "n", t: plain });
+  }
+
+  // Pick one of the last saves to undo. Older picks also undo the newer saves.
+  function showUndoCard() {
+    if (B.busy) return;
+    if (B.loadUndo) B.loadUndo();
+    var list = (B.undos || []).slice().reverse();
+    if (!list.length) { note("There is nothing to undo."); return; }
+    if (document.getElementById("undo-card")) return;
+    var card = document.createElement("div");
+    card.id = "undo-card";
+    card.className = "approve-card undo-card";
+    var title = document.createElement("p");
+    title.className = "approve-title";
+    title.textContent = "Undo a save";
+    card.appendChild(title);
+    var hint = document.createElement("p");
+    hint.className = "approve-path";
+    hint.textContent = "Pick a save to go back to. That save and the newer ones are undone.";
+    card.appendChild(hint);
+    list.forEach(function (rec, idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "clear-btn undo-item";
+      var when = "";
+      if (rec.at) {
+        var d = new Date(rec.at);
+        if (!isNaN(d.getTime())) {
+          when = " (" + d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " +
+            d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) + ")";
+        }
+      }
+      var label = String(rec.label || "Saved files").slice(0, 80);
+      btn.textContent = (idx === 0 ? "Undo: " : "Undo " + (idx + 1) + " saves, back to: ") + label + when;
+      btn.addEventListener("click", function () {
+        if (B.busy) return;
+        card.remove();
+        var n = idx + 1;
+        if (!window.confirm("Undo " + n + (n === 1 ? " save" : " saves") + "? The old files go back on GitHub.")) return;
+        undoBtn.disabled = true;
+        B.undoCount(n).then(function (out) {
+          if (out && out.error) note(out.error, true);
+          else note((out && out.result) || "Undone.");
+          refreshUndo();
+          if (B.refreshCommits) B.refreshCommits();
+        }).catch(function (e) {
+          note("Could not undo: " + e.message, true);
+          refreshUndo();
+        }).then(function () {
+          if (undoBtn) undoBtn.disabled = B.busy;
+        });
+      });
+      card.appendChild(btn);
+    });
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "clear-btn approve-preview-btn";
+    cancel.textContent = "Cancel";
+    cancel.addEventListener("click", function () { card.remove(); });
+    card.appendChild(cancel);
+    addCard(card);
+  }
+
   function addCard(card) {
     log.appendChild(card);
     scrollDown();
@@ -175,20 +257,7 @@
   });
 
   if (undoBtn) undoBtn.addEventListener("click", function () {
-    if (B.busy) return;
-    if (!window.confirm("Undo the last save? The old files go back on GitHub.")) return;
-    undoBtn.disabled = true;
-    B.undoLast().then(function (out) {
-      if (out && out.error) note(out.error, true);
-      else note((out && out.result) || "Undone.");
-      refreshUndo();
-      if (B.refreshCommits) B.refreshCommits();
-    }).catch(function (e) {
-      note("Could not undo: " + e.message, true);
-      refreshUndo();
-    }).then(function () {
-      if (undoBtn) undoBtn.disabled = B.busy;
-    });
+    showUndoCard();
   });
 
   if (prBtn) prBtn.addEventListener("click", function () {
@@ -259,6 +328,7 @@
   B.addBubble = addBubble;
   B.addRetry = addRetry;
   B.note = note;
+  B.noteLink = noteLink;
   B.addCard = addCard;
   B.setBusy = setBusy;
   B.renderChat = renderChat;
