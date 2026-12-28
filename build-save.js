@@ -5,6 +5,7 @@ window.AIOBuild = window.AIOBuild || {};
   function repo() { return B.repoInfo(); }
   function url(path) { return "/repos/" + repo().owner + "/" + repo().repo + "/contents/" + B.encPath(path); }
   function cur() { return B.curBranch ? B.curBranch() : S().branch; }
+  function errText(e) { return B.errText ? B.errText(e) : ((e && e.message) || "Unknown error"); }
 
   function savedNote(ok) {
     if (!ok) B.note("Saved to GitHub. Undo could not remember this save because the browser storage is full.", true);
@@ -100,8 +101,8 @@ window.AIOBuild = window.AIOBuild || {};
         });
       });
     }).catch(function (e) {
-      B.note("Could not save " + path + ": " + e.message, true);
-      return { error: "Could not save " + path + ": " + e.message };
+      B.note("Could not save " + path + ": " + errText(e), true);
+      return { error: "Could not save " + path + ": " + errText(e) };
     });
   }
 
@@ -126,8 +127,8 @@ window.AIOBuild = window.AIOBuild || {};
         });
       });
     }).catch(function (e) {
-      B.note("Could not delete " + path + ": " + e.message, true);
-      return { error: "Could not delete " + path + ": " + e.message };
+      B.note("Could not delete " + path + ": " + errText(e), true);
+      return { error: "Could not delete " + path + ": " + errText(e) };
     });
   }
 
@@ -167,13 +168,13 @@ window.AIOBuild = window.AIOBuild || {};
           addSaveLinks(sha, htmlPaths(items.map(function (it) { return it.path; })));
           return { result: "Saved " + names + " to GitHub in one commit " + sha + "." };
         }, function (e) {
-          B.note("Could not save the files: " + e.message + " Nothing was saved on GitHub.", true);
-          return { error: "Could not save the files: " + e.message + " Nothing was saved on GitHub." };
+          B.note("Could not save the files: " + errText(e) + " Nothing was saved on GitHub.", true);
+          return { error: "Could not save the files: " + errText(e) + " Nothing was saved on GitHub." };
         });
       });
     }).catch(function (e) {
-      B.note("Could not save files: " + e.message, true);
-      return { error: "Could not save files: " + e.message };
+      B.note("Could not save files: " + errText(e), true);
+      return { error: "Could not save files: " + errText(e) };
     });
   }
 
