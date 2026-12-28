@@ -30,6 +30,10 @@
     <p class="lead">Ask the AI to change your project code. It reads your files and saves the changes to GitHub for you. The whole page is free to use: a free Gemini key, a free GitHub token and free GitHub Pages. Your keys stay in this browser only.</p>
 
     <section class="panel build-panel" id="setup-panel">
+      <div id="saved-box" hidden>
+        <p class="build-status" id="saved-target"></p>
+        <p class="notes-actions"><button type="button" class="clear-btn" id="drop-branch" hidden>Use main branch again</button></p>
+      </div>
       <h2>1. Add your two keys</h2>
       <p>This is free end to end. Use a free Gemini key with no card, and a free GitHub token. Do not add a card or billing account to your Google project. On the free Gemini plan there is a daily limit, and Google can use your prompts to improve its products. Your keys stay in this browser on this device. They are not saved on this site or in the repo. You can undo the last saves from the chat screen. "Check keys" also gives a hint about your token and the repo you pick.</p>
       <form id="key-form" class="build-form" novalidate>
