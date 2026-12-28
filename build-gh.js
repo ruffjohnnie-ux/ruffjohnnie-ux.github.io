@@ -90,7 +90,9 @@ window.AIOBuild = window.AIOBuild || {};
     if (!p[0] || !p[1]) return Promise.reject(new Error("Pick a repo first."));
     var base = "/repos/" + p[0] + "/" + p[1];
     return gh(base).then(function (data) {
-      var canWrite = !!(data && data.permissions && data.permissions.push);
+      // permissions.push is your right on the repo, not the token's right.
+      // Only an explicit false is a warning. A missing field means "try it".
+      var canWrite = !(data && data.permissions && data.permissions.push === false);
       var def = (data && data.default_branch) || "main";
       return gh(base + "/branches?per_page=100").then(function (list) {
         var names = (list || []).map(function (b) { return b && b.name; }).filter(Boolean);
@@ -99,7 +101,17 @@ window.AIOBuild = window.AIOBuild || {};
     });
   }
 
+  // The public web address of a file in the repo, for GitHub Pages sites.
+  function siteUrl(path) {
+    var r = repoInfo();
+    if (!r.owner || !r.repo) return "";
+    var root = "https://" + r.owner + ".github.io/";
+    if (r.repo.toLowerCase() !== (r.owner + ".github.io").toLowerCase()) root += r.repo + "/";
+    return root + cleanPath(path).split("/").map(encodeURIComponent).join("/");
+  }
+
   B.checkRepo = checkRepo;
+  B.siteUrl = siteUrl;
   B.gh = gh;
   B.repoInfo = repoInfo;
   B.cleanPath = cleanPath;

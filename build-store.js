@@ -4,6 +4,7 @@ window.AIOBuild = window.AIOBuild || {};
   var SETTINGS = "aio-build-settings-v1";
   var CHAT = "aio-build-chat-v1";
   var CHAT_LOG = "aio-build-log-v1";
+  var WORK_BRANCH = "aio-build-work-branch-v1";
 
   B.settings = { geminiKey: "", githubToken: "", repo: "", branch: "main", askFirst: true };
 
@@ -34,6 +35,27 @@ window.AIOBuild = window.AIOBuild || {};
     B.log = [];
     B.saveChat();
     if (B.clearUndo) B.clearUndo();
+  };
+
+  // ---- The working branch (a branch the AI made), kept after a reload ----
+  // It is saved with the repo name, so it only comes back for the same repo.
+
+  B.loadWorkBranch = function () {
+    B.workBranch = null;
+    try {
+      var o = JSON.parse(localStorage.getItem(WORK_BRANCH) || "null");
+      if (o && o.repo === B.settings.repo && o.branch) B.workBranch = String(o.branch);
+    } catch (e) { B.workBranch = null; }
+    return B.workBranch;
+  };
+
+  B.setWorkBranch = function (name) {
+    B.workBranch = name ? String(name) : null;
+    try {
+      if (B.workBranch) localStorage.setItem(WORK_BRANCH, JSON.stringify({ repo: B.settings.repo, branch: B.workBranch }));
+      else localStorage.removeItem(WORK_BRANCH);
+    } catch (e) {}
+    if (B.onBranchChange) B.onBranchChange();
   };
 
   // ---- Chat storage (this browser only) ----

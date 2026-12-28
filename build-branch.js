@@ -13,8 +13,7 @@ window.AIOBuild = window.AIOBuild || {};
       if (!sha) throw new Error("Could not find the main branch.");
       return B.gh("/repos/" + r.owner + "/" + r.repo + "/git/refs", { method: "POST", body: { ref: "refs/heads/" + name, sha: sha } });
     }).then(function () {
-      B.workBranch = name;
-      if (B.onBranchChange) B.onBranchChange();
+      B.setWorkBranch(name);
       B.note("Made branch " + name + " from " + base + ". New saves go to this branch.");
       return { result: "Made a new branch " + name + " from " + base + ". New saves go to this branch. When it is ready, call open_pull_request." };
     }).catch(function (e) {
@@ -33,8 +32,7 @@ window.AIOBuild = window.AIOBuild || {};
       method: "POST",
       body: { title: title, head: cur, base: base, body: String(body || "") }
     }).then(function (data) {
-      B.workBranch = null;
-      if (B.onBranchChange) B.onBranchChange();
+      B.setWorkBranch(null);
       var num = data && data.number ? " #" + data.number : "";
       var link = data && data.html_url ? " " + data.html_url : "";
       B.note("Opened pull request" + num + ". Open it on GitHub to check and merge it. New saves go back to " + base + " now.");
