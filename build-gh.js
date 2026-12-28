@@ -37,6 +37,15 @@ window.AIOBuild = window.AIOBuild || {};
     });
   }
 
+  // A plain line for Johnnie, plus GitHub's own words when they add a reason.
+  function errText(e) {
+    var plain = (e && e.userMessage) || "";
+    var raw = (e && e.message) || "";
+    if (plain && raw && raw !== plain && raw !== "network") return plain + " GitHub's words: " + raw;
+    if (plain) return plain;
+    return raw || "Unknown error";
+  }
+
   function repoInfo() {
     var p = S().repo.split("/");
     return { owner: p[0] || "", repo: p[1] || "" };
@@ -111,6 +120,7 @@ window.AIOBuild = window.AIOBuild || {};
   }
 
   B.checkRepo = checkRepo;
+  B.errText = errText;
   B.siteUrl = siteUrl;
   B.gh = gh;
   B.repoInfo = repoInfo;
