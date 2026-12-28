@@ -9,6 +9,11 @@
   var importInput = document.getElementById("notes-import");
   if (!box || !status || !clearBtn) return;
 
+  var findInput = document.getElementById("notes-find");
+  var findNext = document.getElementById("notes-find-next");
+  var findStatus = document.getElementById("notes-find-status");
+  var findPos = 0;
+
   var timer = null;
 
   function save() {
@@ -97,4 +102,43 @@
       reader.readAsText(file);
     });
   }
+
+  // ---- Find in notes ----
+  // It scrolls the notes box to the match. It does not change the text.
+
+  function scrollToPos(pos) {
+    var lineIdx = box.value.slice(0, pos).split("\n").length - 1;
+    var lh = parseFloat(window.getComputedStyle(box).lineHeight) || 24;
+    box.scrollTop = Math.max(0, lineIdx * lh - box.clientHeight / 3);
+  }
+
+  function findJump(next) {
+    if (!findInput || !findStatus) return;
+    var raw = findInput.value.trim();
+    if (!raw) { findStatus.textContent = ""; findPos = 0; return; }
+    var q = raw.toLowerCase();
+    var text = box.value.toLowerCase();
+    var starts = [];
+    var at = text.indexOf(q);
+    while (at !== -1) { starts.push(at); at = text.indexOf(q, at + q.length); }
+    if (!starts.length) { findStatus.textContent = "No match for \"" + raw + "\"."; return; }
+    var cur = 0;
+    if (next) {
+      for (var i = 0; i < starts.length; i++) {
+        if (starts[i] >= findPos) { cur = i; break; }
+      }
+    }
+    findPos = starts[cur] + 1;
+    scrollToPos(starts[cur]);
+    var line = box.value.slice(0, starts[cur]).split("\n").length;
+    findStatus.textContent = "Match " + (cur + 1) + " of " + starts.length + " on line " + line + ".";
+  }
+
+  if (findInput) {
+    findInput.addEventListener("input", function () { findPos = 0; findJump(false); });
+    findInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); findJump(true); }
+    });
+  }
+  if (findNext) findNext.addEventListener("click", function () { findJump(true); });
 })();
