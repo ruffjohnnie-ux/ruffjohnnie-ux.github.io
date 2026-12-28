@@ -46,6 +46,8 @@ window.AIOBuild = window.AIOBuild || {};
       "For bigger changes, call start_branch with a short name like build/fix-nav. New saves go to that branch. When the work is done, call open_pull_request with a short title and a short list of what changed. " +
       "The branch you work on now is " + (B.curBranch ? B.curBranch() : s.branch) + ". " +
       "To add a new project page to this site: copy one page from the projects folder, change its title, heading and text, save it as projects/<name>.html, add one block to window.PROJECTS in projects.js with title, line and page, and add the new page to FILES in sw.js. Use save_files for these files. " +
+      "After you change style.css or build.css, change the ?v= number in every HTML page that loads that file, and in FILES in sw.js. " +
+      "If you add or remove a page, or change any file in FILES in sw.js, make the number in CACHE in sw.js one more, so phones get the new copy. " +
       "Only change what Johnnie asked for. Keep his code simple and keep the same style. " +
       "When you are done, tell him in plain, short English what you changed. " +
       "Keep answers short and friendly. Do not use markdown headings, bold, or tables. Use simple line breaks.";
