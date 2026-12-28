@@ -533,6 +533,70 @@ h2 {
   margin-top: 0.9rem;
 }
 
+/* ---- Notes find ---- */
+
+.notes-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+
+.notes-find-input {
+  flex: 1 1 160px;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.notes-find-input::placeholder {
+  color: var(--muted);
+}
+
+.notes-find-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.notes-find .clear-btn {
+  flex: 0 0 auto;
+}
+
+/* ---- Install hint on the home page ---- */
+
+.install-hint {
+  margin-top: 1rem;
+  padding: 0.9rem 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.install-hint-title {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.install-hint-line {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.install-hint-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
 /* ---- Update ready bar ---- */
 
 .update-bar {
