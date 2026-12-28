@@ -36,3 +36,34 @@
     list.appendChild(item);
   });
 })();
+
+// Offer "Add to Home screen" on touch phones, until it is hidden or installed.
+(function () {
+  var hint = document.getElementById("install-hint");
+  if (!hint) return;
+  var HIDE = "aio-install-hint-v1";
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  var touch = (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+  var hidden = false;
+  try { hidden = localStorage.getItem(HIDE) === "1"; } catch (e) {}
+  if (standalone || hidden || !touch) return;
+  hint.hidden = false;
+  var btn = document.getElementById("install-btn");
+  var hide = document.getElementById("install-hide");
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    if (!btn) return;
+    btn.hidden = false;
+    btn.addEventListener("click", function () {
+      if (e.prompt) e.prompt();
+      hint.hidden = true;
+    });
+  });
+  window.addEventListener("appinstalled", function () { hint.hidden = true; });
+  if (hide) {
+    hide.addEventListener("click", function () {
+      hint.hidden = true;
+      try { localStorage.setItem(HIDE, "1"); } catch (e) {}
+    });
+  }
+})();
