@@ -70,7 +70,7 @@
       if (!info.branches.length) {
         keyStatus.textContent = "This repo has no branches yet. Make a first commit on GitHub, then try again.";
       } else if (!info.canWrite) {
-        keyStatus.textContent = "This token can read the repo but cannot save to it. Set Contents to Read and write, then check the keys again.";
+        keyStatus.textContent = "GitHub says this token may not be able to save to this repo. You can still start. If a save fails, set Contents to Read and write, then check the keys again.";
       } else {
         keyStatus.textContent = "You can save to this repo. Branches are in the list.";
       }
@@ -110,6 +110,16 @@
     setupPanel.hidden = true;
     chatPanel.hidden = false;
     if (B.startView) B.startView();
+    // A saved working branch may be gone on GitHub (merged or deleted).
+    if (B.workBranch && B.checkRepo) {
+      var wb = B.workBranch;
+      B.checkRepo(S().repo).then(function (info) {
+        if (wb !== B.workBranch) return;
+        if (info.branches.indexOf(wb) !== -1) return;
+        B.setWorkBranch(null);
+        if (B.note) B.note("The branch " + wb + " is gone on GitHub. New saves go to " + S().branch + ".", true);
+      }).catch(function () {});
+    }
   }
 
   // ---- Events ----
@@ -160,10 +170,6 @@
       startBtn.disabled = false;
       if (!info) return;
       if (!info.branches.length) { keyStatus.textContent = "This repo has no branches yet."; return; }
-      if (!info.canWrite) {
-        keyStatus.textContent = "This token cannot save to this repo. Set Contents to Read and write, then check the keys again.";
-        return;
-      }
       var br = branchInput.value.trim() || info.defaultBranch || "main";
       if (info.branches.indexOf(br) === -1) {
         keyStatus.textContent = "Branch \"" + br + "\" was not found in this repo. Pick one from the list.";
@@ -172,16 +178,19 @@
       S().repo = repo;
       S().branch = br;
       S().askFirst = askFirst.checked;
-      B.workBranch = null;
+      B.setWorkBranch(null);
       B.saveSettings();
       showChat();
+      if (!info.canWrite && B.note) {
+        B.note("GitHub says this token may not save to this repo. Try a small change. If the save fails, set Contents to Read and write, then check the keys again.", true);
+      }
     }, function () { startBtn.disabled = false; });
   });
 
   forgetBtn.addEventListener("click", function () {
     if (!window.confirm("Remove the saved keys and repo from this browser?")) return;
     B.forgetSettings();
-    B.workBranch = null;
+    B.setWorkBranch(null);
     lastCheck = null;
     showSetup();
   });
@@ -195,6 +204,7 @@
   B.loadSettings();
   B.loadChat();
   if (B.loadUndo) B.loadUndo();
+  if (B.loadWorkBranch) B.loadWorkBranch();
   if (S().geminiKey && S().githubToken && S().repo) showChat();
   else showSetup();
 })(window.AIOBuild);
