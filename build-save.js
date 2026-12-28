@@ -22,6 +22,66 @@ window.AIOBuild = window.AIOBuild || {};
     });
   }
 
+  // Links after a save: the commit on GitHub and any changed page on the site.
+  function addSaveLinks(sha, pagePaths) {
+    if (!B.noteLink) return;
+    var r = repo();
+    var links = [];
+    if (sha) links.push({ t: "Open the commit on GitHub", h: "https://github.com/" + r.owner + "/" + r.repo + "/commit/" + sha });
+    (pagePaths || []).forEach(function (p) {
+      if (B.siteUrl) links.push({ t: "Open " + p + " on your site", h: B.siteUrl(p) });
+    });
+    if (links.length) B.noteLink("", links);
+  }
+
+  function htmlPaths(paths) {
+    return (paths || []).filter(function (p) { return /\.html?$/i.test(p); });
+  }
+
+  function refPath(branch) {
+    return encodeURIComponent(branch).replace(/%2F/gi, "/");
+  }
+
+  // Save many files as one commit with the GitHub Git data calls.
+  // The branch moves only at the end, so a failure leaves GitHub as it was.
+  function putFilesBatch(items, message, branch) {
+    var r = repo();
+    var base = "/repos/" + r.owner + "/" + r.repo;
+    var refSha = "";
+    return B.gh(base + "/git/ref/heads/" + refPath(branch)).then(function (ref) {
+      refSha = ref && ref.object && ref.object.sha;
+      if (!refSha) throw new Error("Could not find the branch " + branch + ".");
+      return B.gh(base + "/git/commits/" + refSha);
+    }).then(function (commit) {
+      var treeSha = commit && commit.tree && commit.tree.sha;
+      if (!treeSha) throw new Error("Could not read the last commit.");
+      return items.reduce(function (chain, it) {
+        return chain.then(function () {
+          return B.gh(base + "/git/blobs", { method: "POST", body: { content: it.content, encoding: "utf-8" } }).then(function (blob) {
+            if (!blob || !blob.sha) throw new Error("Could not send " + it.path + ".");
+            it.blobSha = blob.sha;
+          });
+        });
+      }, Promise.resolve()).then(function () { return treeSha; });
+    }).then(function (baseTree) {
+      return B.gh(base + "/git/trees", {
+        method: "POST",
+        body: {
+          base_tree: baseTree,
+          tree: items.map(function (it) { return { path: it.path, mode: "100644", type: "blob", sha: it.blobSha }; })
+        }
+      });
+    }).then(function (tree) {
+      if (!tree || !tree.sha) throw new Error("Could not build the new file list.");
+      return B.gh(base + "/git/commits", { method: "POST", body: { message: message, tree: tree.sha, parents: [refSha] } });
+    }).then(function (commit) {
+      if (!commit || !commit.sha) throw new Error("Could not make the commit.");
+      return B.gh(base + "/git/refs/heads/" + refPath(branch), { method: "PATCH", body: { sha: commit.sha } }).then(function () {
+        return commit.sha;
+      });
+    });
+  }
+
   function toolWrite(args) {
     var path = B.cleanPath(args.path);
     var content = typeof args.content === "string" ? args.content : "";
@@ -35,6 +95,7 @@ window.AIOBuild = window.AIOBuild || {};
         return putFile(path, content, message, branch).then(function (out) {
           savedNote(B.saveUndo({ label: message, files: [{ path: path, prev: before.content, branch: branch }] }));
           B.note("Saved " + path + " to GitHub." + (out.sha ? " Commit " + out.sha + "." : ""));
+          addSaveLinks(out.sha, htmlPaths([path]));
           return { result: "Saved " + path + " to GitHub." };
         });
       });
@@ -56,9 +117,11 @@ window.AIOBuild = window.AIOBuild || {};
         return B.gh(url(path), {
           method: "DELETE",
           body: { message: message, sha: before.sha, branch: branch }
-        }).then(function () {
+        }).then(function (data) {
+          var sha = data && data.commit && data.commit.sha ? data.commit.sha.slice(0, 7) : "";
           savedNote(B.saveUndo({ label: message, files: [{ path: path, prev: before.content, branch: branch }] }));
-          B.note("Deleted " + path + " on GitHub.");
+          B.note("Deleted " + path + " on GitHub." + (sha ? " Commit " + sha + "." : ""));
+          addSaveLinks(sha, []);
           return { result: "Deleted " + path + " from GitHub." };
         });
       });
@@ -93,23 +156,19 @@ window.AIOBuild = window.AIOBuild || {};
       };
       return B.ask("write", label, message, "", preview).then(function (ok) {
         if (!ok) return { result: "Johnnie did not save these changes." };
-        var saved = [], failed = "";
-        return items.reduce(function (chain, it, idx) {
-          return chain.then(function () {
-            return putFile(it.path, it.content, message, branch).then(function (out) {
-              saved.push({ path: it.path, prev: olds[idx].content, branch: branch });
-              B.note("Saved " + it.path + " to GitHub." + (out.sha ? " Commit " + out.sha + "." : ""));
-            }, function (e) {
-              failed = it.path + " (" + e.message + ")";
-              B.note("Could not save " + it.path + ": " + e.message, true);
-            });
+        return putFilesBatch(items, message, branch).then(function (fullSha) {
+          var sha = String(fullSha).slice(0, 7);
+          var saved = items.map(function (it, idx) {
+            return { path: it.path, prev: olds[idx].content, branch: branch };
           });
-        }, Promise.resolve()).then(function () {
-          if (saved.length) savedNote(B.saveUndo({ label: message, files: saved }));
-          var names = saved.map(function (s) { return s.path; }).join(", ");
-          if (!saved.length) return { error: "Could not save any file: " + failed };
-          if (failed) return { result: "Saved " + names + ". Failed to save " + failed + "." };
-          return { result: "Saved " + names + " to GitHub." };
+          savedNote(B.saveUndo({ label: message, files: saved }));
+          var names = items.map(function (it) { return it.path; }).join(", ");
+          B.note("Saved " + names + " to GitHub in one commit " + sha + ".");
+          addSaveLinks(sha, htmlPaths(items.map(function (it) { return it.path; })));
+          return { result: "Saved " + names + " to GitHub in one commit " + sha + "." };
+        }, function (e) {
+          B.note("Could not save the files: " + e.message + " Nothing was saved on GitHub.", true);
+          return { error: "Could not save the files: " + e.message + " Nothing was saved on GitHub." };
         });
       });
     }).catch(function (e) {
