@@ -22,10 +22,12 @@ window.AIOBuild = window.AIOBuild || {};
         if (!res.ok) {
           var err = new Error((data && data.message) || ("GitHub error " + res.status));
           err.status = res.status;
+          var words = (data && data.message) || "";
           if (res.status === 401) err.userMessage = "That GitHub token did not work. Check it and try again.";
+          else if (res.status === 403 && /rate limit|abuse detection|too many requests/i.test(words)) err.userMessage = "GitHub's limit for this token is reached for now. Wait a few minutes, then try again.";
           else if (res.status === 403) err.userMessage = "GitHub said no. Check the token has Contents: Read and write for this repo.";
           else if (res.status === 404) err.userMessage = "GitHub could not find that. Check the repo, branch and file path.";
-          else if (res.status === 422) err.userMessage = "GitHub could not save that change. The file may have changed. Try again.";
+          else if (res.status === 409 || res.status === 422) err.userMessage = "GitHub could not save that change. The file may have changed. Try again.";
           throw err;
         }
         return data;
